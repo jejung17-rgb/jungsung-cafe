@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>정성카페 주문앱</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    background: linear-gradient(135deg, #fef3c7, #fed7aa);
+    min-height: 100vh; color: #1f2937;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  input, select { font-family: inherit; }
+  button:disabled { opacity: 0.5; cursor: default; }
+
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px 16px 120px; }
+  .demo-note { background: #f3f4f6; color: #6b7280; border-radius: 12px; padding: 8px 12px; font-size: 14px; margin-bottom: 12px; text-align: center; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .back-btn { background: white; padding: 12px 18px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-size: 18px; font-weight: bold; }
+  .page-title { font-size: 26px; font-weight: bold; color: #78350f; }
+
+  /* 홈 */
+  .home { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 90vh; padding: 24px 16px; }
+  .home-emoji { font-size: 96px; text-align: center; }
+  .home-h1 { font-size: 44px; font-weight: bold; color: #78350f; text-align: center; }
+  .home-sub { font-size: 22px; color: #b45309; text-align: center; margin-bottom: 36px; }
+  .home-btns { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 420px; }
+  .big-btn { padding: 26px; border-radius: 24px; box-shadow: 0 8px 16px rgba(0,0,0,0.15); display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 28px; font-weight: bold; color: white; }
+  .big-btn .emoji { font-size: 40px; }
+  .btn-blue { background: #2563eb; } .btn-green { background: #059669; } .btn-purple { background: #7c3aed; font-size: 22px; padding: 20px; }
+  .home-note { margin-top: 24px; font-size: 16px; color: #92400e; text-align: center; line-height: 1.6; }
+
+  /* 메뉴 */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+  .tab { flex-shrink: 0; padding: 12px 18px; border-radius: 9999px; font-size: 18px; font-weight: bold; background: white; color: #92400e; border: 3px solid transparent; }
+  .tab.active { background: #92400e; color: white; }
+  .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (min-width: 640px) { .menu-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 900px) { .menu-grid { grid-template-columns: repeat(4, 1fr); } }
+  .drink-card { background: white; padding: 18px 10px; border-radius: 22px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); text-align: center; border: 4px solid transparent; position: relative; }
+  .drink-card:active { transform: scale(0.97); }
+  .drink-card.in-cart { border-color: #f59e0b; }
+  .drink-emoji { font-size: 52px; margin-bottom: 6px; }
+  .drink-name { font-size: 18px; font-weight: bold; margin-bottom: 8px; word-break: keep-all; }
+  .drink-price { display: inline-block; background: #fef3c7; color: #92400e; font-weight: bold; padding: 4px 12px; border-radius: 9999px; font-size: 18px; }
+  .in-cart-badge { position: absolute; top: 8px; right: 8px; background: #f59e0b; color: white; font-weight: bold; border-radius: 9999px; padding: 2px 10px; font-size: 15px; }
+  .temp { display: inline-block; font-size: 13px; font-weight: bold; padding: 2px 8px; border-radius: 9999px; margin-bottom: 6px; }
+  .temp-HOT { background: #fee2e2; color: #b91c1c; }
+  .temp-ICE { background: #dbeafe; color: #1d4ed8; }
+
+  .cart-bar { position: fixed; left: 0; right: 0; bottom: 0; background: white; box-shadow: 0 -4px 16px rgba(0,0,0,0.15); padding: 12px 16px; z-index: 10; }
+  .cart-bar-in { max-width: 960px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .cart-sum { flex: 1; font-size: 20px; font-weight: bold; color: #78350f; }
+  .cart-go { background: #2563eb; color: white; font-size: 20px; font-weight: bold; padding: 16px 22px; border-radius: 16px; }
+
+  /* 팝업 */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  @media (min-width: 640px) { .overlay { align-items: center; } }
+  .sheet { background: white; width: 100%; max-width: 520px; border-radius: 24px 24px 0 0; padding: 24px 20px; max-height: 92vh; overflow-y: auto; }
+  @media (min-width: 640px) { .sheet { border-radius: 24px; } }
+  .sheet-head { text-align: center; margin-bottom: 16px; }
+  .sheet-emoji { font-size: 72px; }
+  .sheet-name { font-size: 28px; font-weight: bold; }
+  .sheet-price { font-size: 20px; color: #92400e; font-weight: bold; margin-top: 4px; }
+  .label { font-size: 18px; font-weight: bold; color: #78350f; margin: 14px 0 8px; }
+  .qty { display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .qty-btn { width: 60px; height: 60px; border-radius: 16px; font-size: 32px; font-weight: bold; background: #fef3c7; color: #78350f; }
+  .qty-num { font-size: 40px; font-weight: bold; min-width: 70px; text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 10px 16px; border-radius: 9999px; background: #f3f4f6; font-size: 17px; font-weight: bold; color: #374151; border: 3px solid transparent; }
+  .chip.on { background: #fef3c7; border-color: #f59e0b; color: #78350f; }
+  .text-input { width: 100%; padding: 14px; border: 3px solid #fde68a; border-radius: 14px; font-size: 18px; margin-top: 8px; }
+  .text-input:focus { outline: none; border-color: #f59e0b; }
+  .sheet-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-main { flex: 1; background: #2563eb; color: white; font-size: 22px; font-weight: bold; padding: 18px; border-radius: 16px; }
+  .btn-sub { background: #e5e7eb; color: #374151; font-size: 20px; font-weight: bold; padding: 18px 20px; border-radius: 16px; }
+  .btn-danger { background: #ef4444; color: white; font-size: 20px; font-weight: bold; padding: 18px 20px; border-radius: 16px; }
+
+  /* 카드 공통 */
+  .card { background: white; border-radius: 22px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 22px; font-weight: bold; color: #78350f; margin-bottom: 12px; }
+  .line { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #fde68a; }
+  .line:last-child { border-bottom: none; }
+  .line-emoji { font-size: 34px; }
+  .line-main { flex: 1; min-width: 0; }
+  .line-name { font-size: 19px; font-weight: bold; }
+  .line-memo { font-size: 15px; color: #6b7280; margin-top: 2px; }
+  .line-amt { font-size: 19px; font-weight: bold; color: #92400e; white-space: nowrap; }
+  .mini-qty { display: flex; align-items: center; gap: 6px; }
+  .mini-btn { width: 40px; height: 40px; border-radius: 12px; background: #fef3c7; font-size: 22px; font-weight: bold; color: #78350f; }
+  .del-btn { width: 40px; height: 40px; border-radius: 12px; background: #fee2e2; font-size: 18px; }
+  .total { display: flex; justify-content: space-between; align-items: center; background: #fef3c7; border-radius: 16px; padding: 16px; margin-top: 12px; font-size: 22px; font-weight: bold; color: #78350f; }
+  .total-num { font-size: 30px; }
+  .notice { background: #ecfdf5; border: 3px solid #a7f3d0; color: #065f46; border-radius: 16px; padding: 16px; font-size: 18px; font-weight: bold; text-align: center; margin-bottom: 16px; line-height: 1.5; }
+  .error-box { background: #fee2e2; border: 3px solid #fca5a5; color: #991b1b; border-radius: 16px; padding: 14px; font-size: 18px; font-weight: bold; text-align: center; margin-bottom: 16px; }
+
+  /* 주문 완료 */
+  .num-box { background: white; border-radius: 28px; box-shadow: 0 8px 20px rgba(0,0,0,0.12); text-align: center; padding: 28px 16px; margin-bottom: 16px; }
+  .num-label { font-size: 22px; font-weight: bold; color: #92400e; }
+  .num-big { font-size: 96px; font-weight: bold; color: #b45309; line-height: 1.1; }
+  .num-who { font-size: 20px; color: #6b7280; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0 4px; }
+  .step { text-align: center; padding: 10px 4px; border-radius: 14px; background: #f3f4f6; color: #9ca3af; font-weight: bold; font-size: 14px; }
+  .step .s-emoji { font-size: 28px; display: block; margin-bottom: 4px; }
+  .step.on { background: #fef3c7; color: #78350f; }
+  .step.now { background: #f59e0b; color: white; }
+  .status-msg { font-size: 24px; font-weight: bold; text-align: center; margin-top: 12px; }
+  .ready-flash { animation: flash 1s ease-in-out 3; }
+  @keyframes flash { 50% { background: #bbf7d0; } }
+
+  /* 상태 표시 */
+  .badge { display: inline-block; padding: 6px 12px; border-radius: 9999px; font-size: 16px; font-weight: bold; white-space: nowrap; }
+  .st-접수 { background: #dbeafe; color: #1e3a8a; }
+  .st-만드는 { background: #fef3c7; color: #92400e; }
+  .st-완성 { background: #dcfce7; color: #166534; }
+  .st-전달 { background: #e5e7eb; color: #374151; }
+  .st-취소 { background: #fee2e2; color: #991b1b; }
+
+  /* 로그인 */
+  .login-card { background: white; border-radius: 24px; box-shadow: 0 16px 32px rgba(0,0,0,0.15); padding: 28px; max-width: 400px; margin: 24px auto; }
+  .pw-display { background: #f9fafb; border: 4px solid #a7f3d0; border-radius: 16px; padding: 18px; margin: 16px 0; text-align: center; font-size: 34px; font-weight: bold; letter-spacing: 8px; min-height: 76px; }
+  .pw-display.error { border-color: #f87171; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .key { background: white; border: 2px solid #a7f3d0; font-size: 28px; font-weight: bold; padding: 16px; border-radius: 16px; }
+  .key-ok { background: #059669; color: white; border-color: #059669; }
+
+  /* 직원 화면 */
+  .staff-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+  @media (max-width: 560px) { .staff-tabs { grid-template-columns: repeat(2, 1fr); } }
+  /* 알림 */
+  .alert-box { background: white; width: 100%; max-width: 460px; border-radius: 28px; padding: 28px 22px; text-align: center; margin: 16px; }
+  .alert-emoji { font-size: 84px; line-height: 1.1; }
+  .alert-num { font-size: 22px; font-weight: bold; color: #92400e; margin-top: 8px; }
+  .alert-title { font-size: 30px; font-weight: bold; margin: 8px 0; line-height: 1.3; }
+  .alert-body { font-size: 20px; color: #374151; line-height: 1.5; margin-bottom: 18px; }
+  .alert-reason { background: #fee2e2; color: #991b1b; border-radius: 14px; padding: 12px; font-size: 19px; font-weight: bold; margin-bottom: 18px; }
+  .alert-ready { border: 6px solid #22c55e; animation: pulse 1s ease-in-out 4; }
+  .alert-cancel { border: 6px solid #ef4444; }
+  .alert-make { border: 6px solid #f59e0b; }
+  @keyframes pulse { 50% { transform: scale(1.04); } }
+  .overlay.center { align-items: center; }
+  .sound-tip { background: #eff6ff; border: 2px solid #bfdbfe; color: #1e3a8a; border-radius: 16px; padding: 12px 14px; font-size: 16px; line-height: 1.5; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .screen-warn { background: #fef3c7; border: 4px solid #f59e0b; color: #78350f; border-radius: 18px; padding: 16px; margin-bottom: 16px; text-align: center; }
+  .screen-warn .sw-icon { font-size: 48px; line-height: 1.1; }
+  .screen-warn .sw-title { font-size: 23px; font-weight: bold; margin: 6px 0; }
+  .screen-warn .sw-body { font-size: 17px; line-height: 1.55; }
+  .screen-warn .sw-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .screen-warn button { background: white; border: 2px solid #f59e0b; color: #92400e; padding: 10px 14px; border-radius: 12px; font-size: 16px; font-weight: bold; }
+  .wake-on { display: inline-block; background: #dcfce7; color: #166534; border-radius: 10px; padding: 4px 10px; font-size: 15px; font-weight: bold; margin-top: 8px; }
+  .order-warn { background: #fef3c7; border: 3px solid #fcd34d; color: #78350f; border-radius: 16px; padding: 14px; font-size: 17px; font-weight: bold; text-align: center; margin-bottom: 16px; line-height: 1.5; }
+  .sound-tip button { background: white; border: 2px solid #93c5fd; color: #1d4ed8; padding: 8px 12px; border-radius: 12px; font-size: 15px; font-weight: bold; margin-left: auto; }
+  .reason-box { background: #fee2e2; color: #991b1b; border-radius: 14px; padding: 12px 14px; font-size: 18px; font-weight: bold; margin-top: 10px; }
+  .oc-reason { background: #fee2e2; color: #991b1b; border-radius: 10px; padding: 6px 10px; font-size: 15px; font-weight: bold; margin-top: 8px; }
+  /* 품절 */
+  .drink-card.soldout { opacity: 0.55; background: #f3f4f6; }
+  .soldout-badge { display: inline-block; background: #374151; color: white; font-weight: bold; padding: 4px 12px; border-radius: 9999px; font-size: 16px; }
+  .temp-opt:disabled { background: #f3f4f6; color: #9ca3af; border-style: dashed; }
+  .line.soldout .line-name { color: #9ca3af; text-decoration: line-through; }
+  .soldout-tag { display: inline-block; background: #fee2e2; color: #991b1b; font-weight: bold; font-size: 14px; padding: 2px 8px; border-radius: 8px; margin-left: 6px; text-decoration: none; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; background: #f9fafb; border: 2px solid #e5e7eb; border-radius: 14px; padding: 8px 12px; font-size: 16px; font-weight: bold; color: #374151; }
+  .switch .sw-label { min-width: 62px; text-align: left; }
+  .switch .track { width: 60px; height: 32px; border-radius: 9999px; background: #d1d5db; position: relative; flex-shrink: 0; transition: background 0.2s; }
+  .switch .knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: white; box-shadow: 0 1px 4px rgba(0,0,0,0.3); transition: left 0.2s; }
+  .switch.on .track { background: #22c55e; }
+  .switch.on .knob { left: 31px; }
+  .switch .sw-state { min-width: 56px; text-align: left; }
+  .switch.on .sw-state { color: #166534; }
+  .switch.off .sw-state { color: #b91c1c; }
+  .switch:disabled { opacity: 0.6; }
+  /* 호출 화면 */
+  .board { position: fixed; inset: 0; background: #1c1917; color: white; display: flex; flex-direction: column; padding: 2.2vh 2.5vw; z-index: 15; overflow: hidden; }
+  .board-top { display: flex; align-items: center; gap: 2vw; margin-bottom: 2vh; }
+  .board-title { font-size: clamp(24px, 4.2vh, 56px); font-weight: bold; flex: 1; }
+  .board-clock { font-size: clamp(22px, 4vh, 52px); font-weight: bold; color: #fcd34d; }
+  .board-exit { background: rgba(255,255,255,0.12); color: #d6d3d1; border-radius: 12px; padding: 8px 14px; font-size: 15px; }
+  .board-voice { background: rgba(255,255,255,0.12); color: #d6d3d1; border-radius: 12px; padding: 8px 14px; font-size: 15px; }
+  .board-cols { flex: 1; display: grid; grid-template-columns: 2fr 3fr; gap: 2vw; min-height: 0; }
+  .board-col { border-radius: 24px; padding: 2vh 1.6vw; display: flex; flex-direction: column; min-height: 0; }
+  .board-col.wait { background: #292524; }
+  .board-col.ready { background: #14532d; }
+  .board-head { font-size: clamp(22px, 4.4vh, 60px); font-weight: bold; margin-bottom: 1.6vh; }
+  .board-col.wait .board-head { color: #fcd34d; }
+  .board-col.ready .board-head { color: #bbf7d0; }
+  .board-nums { display: flex; flex-wrap: wrap; gap: 1.4vh 1.2vw; align-content: flex-start; overflow: hidden; }
+  .bnum { border-radius: 18px; font-weight: bold; text-align: center; line-height: 1; }
+  .board-col.wait .bnum { background: #44403c; color: #fafaf9; font-size: clamp(30px, 7vh, 96px); padding: 1.4vh 1.4vw; min-width: 9vw; }
+  .board-col.wait .bnum small { display: block; font-size: clamp(13px, 2vh, 26px); color: #fcd34d; margin-top: 0.6vh; }
+  .board-col.ready .bnum { background: #22c55e; color: #052e16; font-size: clamp(44px, 13vh, 180px); padding: 1.6vh 1.8vw; min-width: 14vw; }
+  .bnum.fresh { animation: bflash 0.8s ease-in-out 8; }
+  @keyframes bflash { 50% { background: #fde047; transform: scale(1.06); } }
+  .board-empty { font-size: clamp(18px, 3.4vh, 44px); color: #a8a29e; }
+  .board-foot { margin-top: 1.6vh; font-size: clamp(16px, 2.8vh, 36px); color: #d6d3d1; text-align: center; }
+  .board-start { max-width: 640px; margin: 30px auto; }
+  .board-url { width: 100%; padding: 12px; border: 2px solid #d1d5db; border-radius: 12px; font-size: 15px; background: #f9fafb; }
+  .menu-admin-row { background: white; border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+  .ma-name { font-size: 19px; font-weight: bold; flex: 1; min-width: 140px; }
+  .ma-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ma-btn { padding: 12px 14px; border-radius: 14px; font-size: 16px; font-weight: bold; border: 3px solid; min-width: 130px; }
+  .ma-btn.on { background: #dcfce7; border-color: #22c55e; color: #166534; }
+  .ma-btn.off { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .ma-summary { background: white; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; font-size: 16px; line-height: 1.5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .staff-tab { padding: 14px 6px; border-radius: 16px; font-size: 18px; font-weight: bold; background: white; color: #065f46; white-space: nowrap; }
+  @media (max-width: 440px) { .staff-tab { font-size: 15px; padding: 12px 2px; } }
+  .staff-tab.active { background: #059669; color: white; }
+  .filter-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter { padding: 10px 16px; border-radius: 9999px; font-size: 17px; font-weight: bold; background: white; color: #374151; }
+  .filter.active { background: #374151; color: white; }
+  .updated { margin-left: auto; font-size: 14px; color: #6b7280; text-align: right; line-height: 1.4; }
+  .refresh-btn { background: white; padding: 10px 16px; border-radius: 9999px; font-size: 17px; font-weight: bold; color: #1d4ed8; border: 3px solid #bfdbfe; }
+  .refresh-btn:active { transform: scale(0.95); background: #dbeafe; }
+  .refresh-btn:disabled { opacity: 1; color: #6b7280; border-color: #e5e7eb; }
+  .temp-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .temp-opt { background: white; border: 3px solid #e5e7eb; border-radius: 18px; padding: 16px 8px; font-size: 22px; font-weight: bold; color: #374151; text-align: center; }
+  .temp-opt small { display: block; font-size: 16px; margin-top: 4px; color: #6b7280; }
+  .temp-opt.HOT.on { border-color: #ef4444; background: #fee2e2; color: #b91c1c; }
+  .temp-opt.ICE.on { border-color: #3b82f6; background: #dbeafe; color: #1d4ed8; }
+  .temp-opt.on small { color: inherit; }
+  .temp-ask { font-size: 16px; color: #b91c1c; font-weight: bold; text-align: center; margin-top: 8px; }
+  .badges { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; }
+  .order-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) { .order-grid { grid-template-columns: repeat(2, 1fr); } }
+  .order-card { background: white; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); padding: 16px; border-left: 10px solid #93c5fd; }
+  .order-card.s-만드는 { border-left-color: #f59e0b; }
+  .order-card.s-완성 { border-left-color: #22c55e; }
+  .order-card.s-전달, .order-card.s-취소 { border-left-color: #d1d5db; opacity: 0.85; }
+  .oc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .oc-num { font-size: 34px; font-weight: bold; color: #b45309; }
+  .oc-who { font-size: 18px; font-weight: bold; }
+  .oc-time { font-size: 14px; color: #6b7280; }
+  .oc-item { font-size: 19px; padding: 6px 0; border-bottom: 1px dashed #e5e7eb; }
+  .oc-item:last-child { border-bottom: none; }
+  .oc-memo { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 8px; padding: 2px 8px; font-size: 15px; font-weight: bold; margin-left: 4px; }
+  .oc-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .oc-total { font-size: 20px; font-weight: bold; color: #78350f; margin-right: auto; }
+  .act { padding: 14px 18px; border-radius: 14px; font-size: 18px; font-weight: bold; color: white; }
+  .act-make { background: #f59e0b; } .act-done { background: #16a34a; } .act-give { background: #2563eb; }
+  .act-cancel { background: #fee2e2; color: #991b1b; } .act-undo { background: #f3f4f6; color: #4b5563; font-size: 15px; padding: 10px 12px; }
+  .empty { text-align: center; padding: 40px 16px; color: #6b7280; font-size: 20px; }
+
+  /* 매출 */
+  .stat-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (min-width: 720px) { .stat-row { grid-template-columns: repeat(4, 1fr); } }
+  .stat { background: white; border-radius: 20px; padding: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.06); }
+  .stat-label { font-size: 16px; font-weight: bold; color: #6b7280; }
+  .stat-num { font-size: 30px; font-weight: bold; color: #1f2937; margin-top: 4px; }
+  .stat-sub { font-size: 14px; color: #6b7280; margin-top: 2px; }
+  .bars { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 9em 1fr; align-items: center; gap: 10px; }
+  .bar-name { font-size: 16px; font-weight: bold; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bar { height: 26px; background: #d97706; border-radius: 0 4px 4px 0; min-width: 4px; }
+  .bar.blue { background: #2563eb; }
+  .bar-val { font-size: 15px; font-weight: bold; color: #374151; white-space: nowrap; }
+  .chart-note { font-size: 14px; color: #6b7280; margin-top: 10px; }
+  .date-select { padding: 10px 12px; border-radius: 12px; border: 2px solid #d1d5db; font-size: 17px; background: white; }
+
+  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #1f2937; color: white; padding: 14px 22px; border-radius: 16px; font-size: 18px; font-weight: bold; z-index: 30; box-shadow: 0 8px 20px rgba(0,0,0,0.25); max-width: 92%; text-align: center; }
+  .loading { text-align: center; padding: 40px; font-size: 22px; color: #92400e; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// =====================================================================
+//  정성카페 주문앱
+//  - Apps Script(google.script.run)에 연결되면 진짜 주문을 스프레드시트에 저장해요.
+//  - 파일만 열면 '체험 모드'로 이 기기 안에서만 연습할 수 있어요.
+// =====================================================================
+
+var IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
+// 손님용 웹 화면(GitHub Pages)으로 올릴 때만 아래에 Apps Script 주소(/exec)를 적어요. Apps Script 안에서는 비워 둬요.
+var WEB_API = 'https://script.google.com/macros/s/AKfycbyoMBpj4JXhK8VgutxBcrHGemf2ix34L59NZI-SL0FlMqqJ_Qlg0OJBx_HPn1DQPqNq/exec';
+var IS_WEB = !IS_GAS && !!WEB_API;
+var POLL_MS = 7000;
+
+var CATEGORIES = [
+  { key: 'all', label: '전체' },
+  { key: 'coffee', label: '☕ 커피' },
+  { key: 'latte', label: '🥛 라떼·밀크' },
+  { key: 'tea', label: '🍹 에이드·티' }
+];
+var CATEGORY_OF = {
+  d_espresso: 'coffee', d_ame_hot: 'coffee', d_ame_ice: 'coffee', d_aerocano: 'coffee', d_cappuccino: 'coffee', d_latte: 'coffee', d_vanilla_hot: 'coffee', d_vanilla_ice: 'coffee',
+  d_steammilk: 'latte', d_choco: 'latte', d_choco_ice: 'latte', d_sakura: 'latte', d_sakura_ice: 'latte',
+  d_grape_ade: 'tea', d_grapefruit_ade: 'tea', d_icetea: 'tea', d_hibiscus: 'tea', d_hibiscus_ice: 'tea', d_peach_hot: 'tea', d_peach: 'tea',
+  d_mintchoco_hot: 'tea', d_mintchoco: 'tea', d_grapefruit_hot: 'tea', d_grapefruit_ice: 'tea'
+};
+var MEMO_CHIPS = {
+  ICE: ['얼음 적게', '얼음 많이', '연하게', '진하게'],
+  HOT: ['덜 뜨겁게', '연하게', '진하게'],
+  '-': ['연하게', '진하게']
+};
+// 커피 음료는 '진하게' 대신 '샷 추가' (둘은 같은 뜻이라 하나만 보여 줘요)
+function memoChips(opt) {
+  var list = (MEMO_CHIPS[opt ? opt.temp : '-'] || MEMO_CHIPS['-']).slice();
+  if (opt && CATEGORY_OF[opt.id] === 'coffee') list = list.map(function(c) { return c === '진하게' ? '샷 추가' : c; });
+  return list;
+}
+var STEPS = [
+  { status: '접수', emoji: '📝', label: '주문 접수' },
+  { status: '만드는 중', emoji: '☕', label: '만드는 중' },
+  { status: '완성', emoji: '🔔', label: '완성!' },
+  { status: '전달 완료', emoji: '😊', label: '받아 감' }
+];
+
+// ===== 저장소 (이 기기) =====
+// 기기 저장(localStorage)이 막힌 휴대폰(아이폰 사파리 설정 등)에서도 이번 접속 동안은 기억해요
+var memStore = {};
+var store = {
+  get: function(k) {
+    try { var v = localStorage.getItem(k); if (v) return JSON.parse(v); } catch (e) {}
+    return memStore.hasOwnProperty(k) ? JSON.parse(memStore[k]) : null;
+  },
+  set: function(k, v) { memStore[k] = JSON.stringify(v); try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del: function(k) { delete memStore[k]; try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+// ===== 서버 호출 =====
+function api(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function(resolve, reject) {
+    if (IS_GAS) {
+      var runner = google.script.run
+        .withSuccessHandler(function(r) { resolve(r); })
+        .withFailureHandler(function(e) { reject(e); });
+      runner[fn].apply(runner, args);
+    } else if (IS_WEB) {
+      fetch(WEB_API + '?api=' + encodeURIComponent(fn) + '&args=' + encodeURIComponent(JSON.stringify(args)) + '&t=' + Date.now())
+        .then(function(res) { return res.json(); })
+        .then(resolve)
+        .catch(reject);
+    } else {
+      setTimeout(function() {
+        try { resolve(MOCK[fn].apply(null, args)); } catch (e) { reject(e); }
+      }, 200);
+    }
+  });
+}
+
+// ===== 상태 =====
+var state = {
+  screen: 'home',          // home | menu | cart | done | myorders | login | staff
+  menu: [], groups: [], menuLoaded: false, menuError: null,
+  tab: 'all',
+  cart: [],                // { id, name, emoji, temp, price, qty, memo }
+  sheet: null,             // 음료 담기 팝업 { drink, qty, chips: [], text }
+  confirm: null,           // 확인 팝업 { text, yes, onYes }
+  customerName: '',
+  sending: false, sendError: null,
+  staffOrdering: false,
+  current: null,           // 방금 한 주문 { date, number, token }
+  myOrders: [],            // 이 기기에서 한 주문 목록
+  myOrderData: {},         // key -> 서버에서 받은 주문 정보
+  pin: null, pinInput: '', pinError: false,
+  staffTab: 'orders', filter: 'active',
+  orders: [], ordersLoaded: false, updatedAt: null, maxSeen: 0, busy: {}, refreshing: false,
+  sales: null, salesDate: null, salesLoading: false,
+  toast: null,
+  alerts: [], cancelDlg: null, hidePrice: false, wakeOn: false,
+  board: null, boardFresh: {}, boardVoice: true, boardUrl: null, boardError: null
+};
+
+function key(o) { return o.date + '#' + o.number; }
+function won(n) { return Number(n || 0).toLocaleString() + '원'; }
+// 가격 숨기기를 켜면 손님 화면에 가격·합계·현금 안내를 하나도 보여 주지 않아요
+function showPay() { return !state.hidePrice; }
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+}
+function stClass(s) { return String(s).split(' ')[0]; }   // '만드는 중' -> '만드는', '전달 완료' -> '전달'
+function cartCount() { var n = 0; state.cart.forEach(function(c) { n += c.qty; }); return n; }
+function cartTotal() { var n = 0; state.cart.forEach(function(c) { n += c.qty * c.price; }); return n; }
+function tempBadge(t) { return (t === 'HOT' || t === 'ICE') ? '<span class="temp temp-' + t + '">' + (t === 'HOT' ? '🔥 HOT' : '❄️ ICE') + '</span>' : ''; }
+function statusBadge(s) {
+  var icon = { '접수': '📝', '만드는 중': '☕', '완성': '🔔', '전달 완료': '✔', '취소': '✖' }[s] || '';
+  return '<span class="badge st-' + stClass(s) + '">' + icon + ' ' + esc(s) + '</span>';
+}
+
+function showToast(msg) {
+  state.toast = msg; render();
+  clearTimeout(showToast.t);
+  showToast.t = setTimeout(function() { state.toast = null; render(); }, 2600);
+}
+
+// ===== 소리 =====
+var audioCtx = null;
+// 아이폰은 '웹 오디오' 소리를 무음 스위치가 켜져 있으면 막아요.
+// 그래서 소리를 작은 오디오 파일(wav)로 만들어 두고, 화면을 처음 누를 때 미리 '열어' 둬요.
+var SOUND_URL = {}, player = null, playerUnlocked = false;
+function makeWav(notes, kind) {
+  var rate = 16000, end = 0;
+  notes.forEach(function(n) { end = Math.max(end, n[1] + n[2]); });
+  var len = Math.ceil((end + 0.05) * rate), data = new Float32Array(len);
+  notes.forEach(function(n) {
+    var s0 = Math.floor(n[1] * rate), cnt = Math.floor(n[2] * rate);
+    for (var i = 0; i < cnt && s0 + i < len; i++) {
+      var t = i / rate, env = Math.exp(-4 * t / n[2]);
+      var w = Math.sin(2 * Math.PI * n[0] * t);
+      if (kind === 'cancel') w = w > 0 ? 0.6 : -0.6;
+      data[s0 + i] += w * env * 0.6;
+    }
+  });
+  var buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+  var ws = function(o, str) { for (var i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, len * 2, true);
+  for (var j = 0; j < len; j++) v.setInt16(44 + j * 2, Math.max(-1, Math.min(1, data[j])) * 32767, true);
+  // data: 주소로 만들어요 (Apps Script 화면 안에서도 잘 열리게)
+  var bin = '', bytes = new Uint8Array(buf);
+  for (var b = 0; b < bytes.length; b += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(b, b + 8192));
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+function unlockAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+  if (playerUnlocked) return;
+  try {
+    if (!player) {
+      Object.keys(SOUNDS).forEach(function(k) { SOUND_URL[k] = makeWav(SOUNDS[k], k); });
+      SOUND_URL.silent = makeWav([[0, 0, 0.1]], 'silent');   // 0Hz = 소리 없는 0.1초 파일
+      player = new Audio();
+      player.setAttribute('playsinline', '');
+      player.preload = 'auto';
+    }
+    // 아이폰은 '음소거로 재생'은 허락으로 치지 않아요 → 소리 없는 파일을 화면을 누른 순간에 (음소거 없이) 재생해 둬요
+    player.src = SOUND_URL.silent;
+    var pr = player.play();
+    var ok = function() { playerUnlocked = true; };
+    if (pr && pr.then) pr.then(ok).catch(function() {}); else ok();
+  } catch (e) {}
+}
+// 상태마다 다른 소리: 만드는 중(띵 1번), 완성(띵동댕 3번 x 2), 취소(낮은 소리 2번)
+var SOUNDS = {
+  make: [[660, 0, 0.25]],
+  ready: [[660, 0, 0.2], [880, 0.22, 0.2], [1100, 0.44, 0.35], [660, 1.0, 0.2], [880, 1.22, 0.2], [1100, 1.44, 0.35]],
+  cancel: [[330, 0, 0.45], [220, 0.55, 0.6]],
+  done: [[880, 0, 0.15], [1100, 0.18, 0.25]]
+};
+var VIBES = { make: [200], ready: [400, 150, 400, 150, 400], cancel: [700, 200, 700], done: [100] };
+function playWebAudio(kind) {
+  if (audioCtx) {
+    try {
+      (SOUNDS[kind] || SOUNDS.make).forEach(function(n) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = kind === 'cancel' ? 'square' : 'sine';
+        o.frequency.value = n[0]; o.connect(g); g.connect(audioCtx.destination);
+        var t = audioCtx.currentTime + n[1];
+        g.gain.setValueAtTime(kind === 'cancel' ? 0.15 : 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + n[2]);
+        o.start(t); o.stop(t + n[2]);
+      });
+    } catch (e) {}
+  }
+}
+function playSound(kind) {
+  unlockAudio();
+  if (player && SOUND_URL[kind]) {
+    try {
+      player.src = SOUND_URL[kind];
+      var pr = player.play();
+      if (pr && pr.catch) pr.catch(function() { playWebAudio(kind); });
+    } catch (e) { playWebAudio(kind); }
+  } else playWebAudio(kind);
+  try { if (navigator.vibrate) navigator.vibrate(VIBES[kind] || [200]); } catch (e) {}
+}
+function beep(times) {
+  if (!audioCtx) return;
+  try {
+    for (var i = 0; i < (times || 1); i++) {
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      var t = audioCtx.currentTime + i * 0.35;
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.start(t); o.stop(t + 0.3);
+    }
+  } catch (e) {}
+}
+
+// ===== 메뉴 묶기: '아메리카노 HOT'과 '아메리카노 ICE'를 '아메리카노' 하나로 =====
+var GROUP_EMOJI = { '아메리카노': '☕', '블랙자몽티': '🍊' };
+var TEMP_ORDER = { HOT: 0, ICE: 1 };
+function baseName(n) { return String(n).replace(/\s*(HOT|ICE)\s*$/i, '').trim(); }
+function groupMenu(menu) {
+  var map = {}, list = [];
+  menu.forEach(function(d) {
+    var b = baseName(d.name);
+    if (!map[b]) { map[b] = { name: b, emoji: GROUP_EMOJI[b] || d.emoji, cat: CATEGORY_OF[d.id] || 'tea', options: [] }; list.push(map[b]); }
+    map[b].options.push(d);
+  });
+  list.forEach(function(g) { g.soldOut = g.options.every(function(o) { return o.soldOut; }); });
+  list.forEach(function(g) {
+    g.options.sort(function(a, b) { return (a.temp in TEMP_ORDER ? TEMP_ORDER[a.temp] : 2) - (b.temp in TEMP_ORDER ? TEMP_ORDER[b.temp] : 2); });
+  });
+  return list;
+}
+function groupPrice(g) {
+  var ps = g.options.map(function(o) { return o.price; });
+  var min = Math.min.apply(null, ps), max = Math.max.apply(null, ps);
+  return min === max ? won(min) : won(min) + '부터';
+}
+// 받침에 맞는 조사: 라떼는 / 커피는, ICE는(영어는 '는')
+function eunNeun(w) {
+  var c = String(w).trim().slice(-1).charCodeAt(0);
+  if (c >= 0xAC00 && c <= 0xD7A3) return w + ((c - 0xAC00) % 28 ? '은' : '는');
+  return w + '는';
+}
+function tempLabel(t) { return t === 'HOT' ? '🔥 HOT' : t === 'ICE' ? '❄️ ICE' : '기본'; }
+
+// ===== 불러오기 =====
+function loadMenu() {
+  state.menuError = null;
+  return api('getMenu').then(function(r) {
+    if (r && r.ok) { state.menu = r.menu; state.groups = groupMenu(r.menu); state.menuLoaded = true; state.hidePrice = !!r.hidePrice; }
+    else state.menuError = (r && r.error) || '메뉴를 불러오지 못했어요';
+    render();
+  }).catch(function() { state.menuError = '인터넷 연결을 확인해 주세요'; render(); });
+}
+
+function loadMyOrders() {
+  var list = (store.get('myOrders') || []);
+  state.myOrders = list;
+  if (!list.length) { render(); return Promise.resolve(); }
+  if (state.busy.mine) return Promise.resolve();
+  state.busy.mine = true;
+  return api('getMyOrders', list).then(function(r) {
+    state.busy.mine = false;
+    if (!r || !r.ok) return;
+    var saved = store.get('myOrders') || [], changed = false;
+    r.orders.forEach(function(o) {
+      var k = key(o);
+      state.myOrderData[k] = o;
+      saved.forEach(function(m) {
+        if (key(m) !== k) return;
+        // 마지막으로 본 상태와 다르면 알림 (앱을 닫았다 열어도 알려 줘요)
+        if (m.seen && m.seen !== o.status) { notifyStatus(o); if (o.status === '완성') state.justReady = k; }
+        if (m.seen !== o.status) { m.seen = o.status; changed = true; }
+      });
+    });
+    if (changed) store.set('myOrders', saved);
+    state.myOrders = saved;
+    render();
+  }).catch(function() { state.busy.mine = false; });
+}
+
+function loadOrders(manual) {
+  if (!state.pin) return Promise.resolve();
+  if (state.busy.orders && !manual) return Promise.resolve();
+  state.busy.orders = true;
+  if (manual) { state.refreshing = true; render(); }
+  return api('getOrders', state.pin).then(function(r) {
+    state.busy.orders = false;
+    state.refreshing = false;
+    if (!r || !r.ok) { showToast((r && r.error) || '주문을 불러오지 못했어요'); return; }
+    var max = 0;
+    r.orders.forEach(function(o) { if (o.number > max) max = o.number; });
+    if (state.ordersLoaded && max > state.maxSeen) { beep(2); showToast('🔔 새 주문이 들어왔어요!'); }
+    state.maxSeen = Math.max(state.maxSeen, max);
+    state.orders = r.orders; state.ordersLoaded = true;
+    state.updatedAt = new Date();
+    render();
+    if (manual) {
+      var waiting = r.orders.filter(function(o) { return o.status === '접수' || o.status === '만드는 중' || o.status === '완성'; }).length;
+      showToast('✅ 새로 불러왔어요 · 진행 중 주문 ' + waiting + '건');
+    }
+  }).catch(function() {
+    state.busy.orders = false;
+    if (state.refreshing) { state.refreshing = false; showToast('⚠️ 인터넷 연결을 확인해 주세요'); }
+  });
+}
+
+function loadSales(date) {
+  state.salesLoading = true; render();
+  return api('getSales', state.pin, date || null).then(function(r) {
+    state.salesLoading = false;
+    if (r && r.ok) { state.sales = r; state.salesDate = r.date; }
+    else showToast((r && r.error) || '매출을 불러오지 못했어요');
+    render();
+  }).catch(function() { state.salesLoading = false; showToast('인터넷 연결을 확인해 주세요'); render(); });
+}
+
+// ===== 화면 그리기 =====
+function render() {
+  var html = '';
+  var s = state.screen;
+  if (s === 'home') html += renderHome();
+  else if (s === 'menu') html += renderMenu();
+  else if (s === 'cart') html += renderCart();
+  else if (s === 'done') html += renderDone();
+  else if (s === 'myorders') html += renderMyOrders();
+  else if (s === 'login') html += renderLogin();
+  else if (s === 'staff') html += renderStaff();
+  else if (s === 'boardStart') html += renderBoardStart();
+  else if (s === 'board') html += renderBoard();
+  if (state.sheet) html += renderSheet();
+  if (state.confirm) html += renderConfirm();
+  if (state.cancelDlg) html += renderCancelDlg();
+  if (state.alerts.length) html += renderAlert();
+  if (state.toast) html += '<div class="toast">' + esc(state.toast) + '</div>';
+  document.getElementById('app').innerHTML = html;
+}
+
+function renderHome() {
+  var hasMine = (store.get('myOrders') || []).length > 0;
+  return '<div class="home">' +
+    '<div class="home-emoji">☕</div>' +
+    '<h1 class="home-h1">정성카페</h1>' +
+    '<p class="home-sub">주문앱</p>' +
+    '<div class="home-btns">' +
+      '<button class="big-btn btn-blue" data-a="startOrder"><span class="emoji">🧑</span><span>주문하기</span></button>' +
+      (hasMine ? '<button class="big-btn btn-purple" data-a="goMyOrders"><span class="emoji">📋</span><span>내 주문 보기</span></button>' : '') +
+      (IS_WEB ? '' : '<button class="big-btn btn-green" data-a="goStaff"><span class="emoji">🧑‍🎓</span><span>직원 화면</span><span>🔒</span></button>') +
+    '</div>' +
+    (showPay() ? '<p class="home-note">💵 계산은 카운터에서 <b>현금</b>으로 해요</p>' : '') +
+  '</div>';
+}
+
+function topbar(backAction, title) {
+  return '<div class="topbar"><button class="back-btn" data-a="' + backAction + '">← 뒤로</button><h1 class="page-title">' + title + '</h1><div style="width:80px"></div></div>';
+}
+
+function renderMenu() {
+  var body;
+  if (state.menuError) body = '<div class="error-box">⚠️ ' + esc(state.menuError) + '</div><div style="text-align:center"><button class="btn-sub" data-a="reloadMenu">🔄 다시 불러오기</button></div>';
+  else if (!state.menuLoaded) body = '<div class="loading">☕ 메뉴를 불러오는 중...</div>';
+  else if (!state.menu.length) body = '<div class="empty">📭 아직 판매할 메뉴가 없어요.<br>선생님이 원가계산기에서 메뉴를 스프레드시트로 보내 주세요.</div>';
+  else {
+    var tabs = '<div class="tabs">';
+    CATEGORIES.forEach(function(c) {
+      tabs += '<button class="tab' + (state.tab === c.key ? ' active' : '') + '" data-a="setTab" data-v="' + c.key + '">' + c.label + '</button>';
+    });
+    tabs += '</div>';
+    var inCart = {};
+    state.cart.forEach(function(c) { inCart[c.id] = (inCart[c.id] || 0) + c.qty; });
+    var cards = '';
+    state.groups.forEach(function(g, i) {
+      if (state.tab !== 'all' && g.cat !== state.tab) return;
+      var n = 0;
+      g.options.forEach(function(o) { n += inCart[o.id] || 0; });
+      var badges = '';
+      g.options.forEach(function(o) { badges += tempBadge(o.temp); });
+      cards += '<button class="drink-card' + (n ? ' in-cart' : '') + (g.soldOut ? ' soldout' : '') + '" data-a="' + (g.soldOut ? 'soldOutInfo' : 'openSheet') + '" data-i="' + i + '">' +
+        (n ? '<span class="in-cart-badge">' + n + '잔</span>' : '') +
+        '<div class="drink-emoji">' + esc(g.emoji) + '</div>' +
+        '<div class="badges">' + badges + '</div>' +
+        '<div class="drink-name">' + esc(g.name) + '</div>' +
+        (g.soldOut ? '<div class="soldout-badge">품절</div>' : showPay() ? '<div class="drink-price">' + groupPrice(g) + '</div>' : '') +
+      '</button>';
+    });
+    body = tabs + '<div class="menu-grid">' + cards + '</div>';
+  }
+  var bar = '';
+  if (state.cart.length) {
+    bar = '<div class="cart-bar"><div class="cart-bar-in">' +
+      '<div class="cart-sum">🛒 ' + cartCount() + '잔' + (showPay() ? ' · ' + won(cartTotal()) : ' 담았어요') + '</div>' +
+      '<button class="cart-go" data-a="goCart">주문 확인 →</button>' +
+    '</div></div>';
+  }
+  return '<div class="wrap">' + topbar(state.staffOrdering ? 'backToStaff' : 'goHome', state.staffOrdering ? '🧑‍🎓 주문 받기' : '🥤 음료 고르기') + body + '</div>' + bar;
+}
+
+function renderSheet() {
+  var sh = state.sheet, g = sh.group, d = sh.opt;
+  var chips = '';
+  memoChips(d).forEach(function(c) {
+    chips += '<button class="chip' + (sh.chips.indexOf(c) >= 0 ? ' on' : '') + '" data-a="toggleChip" data-v="' + esc(c) + '">' + esc(c) + '</button>';
+  });
+  return '<div class="overlay" data-a="closeSheet"><div class="sheet" data-stop="1">' +
+    '<div class="sheet-head"><div class="sheet-emoji">' + esc(g.emoji) + '</div>' + (g.options.length === 1 ? tempBadge(g.options[0].temp) : '') +
+      '<div class="sheet-name">' + esc(g.name) + '</div>' + (showPay() ? '<div class="sheet-price">' + (d ? won(d.price) : groupPrice(g)) + '</div>' : '') + '</div>' +
+    (g.options.length > 1 ? renderTempPicker(sh) : '') +
+    '<div class="label">몇 잔 드릴까요?</div>' +
+    '<div class="qty"><button class="qty-btn" data-a="sheetQty" data-v="-1">−</button><div class="qty-num">' + sh.qty + '</div><button class="qty-btn" data-a="sheetQty" data-v="1">+</button></div>' +
+    '<div class="label">📝 메모 (골라도 되고, 안 골라도 돼요)</div>' +
+    '<div class="chips">' + chips + '</div>' +
+    '<input class="text-input" id="memoText" maxlength="30" placeholder="직접 적기 (예: 시럽 빼 주세요)" value="' + esc(sh.text) + '" />' +
+    '<div class="sheet-btns"><button class="btn-sub" data-a="closeSheet">닫기</button>' +
+      (d ? '<button class="btn-main" data-a="addToCart">🛒 담기' + (showPay() ? ' · ' + won(d.price * sh.qty) : '') + '</button>'
+         : '<button class="btn-main" disabled>HOT / ICE 먼저 골라요</button>') + '</div>' +
+  '</div></div>';
+}
+
+function renderTempPicker(sh) {
+  var html = '<div class="label">🌡️ 따뜻하게? 차갑게?</div><div class="temp-opts">';
+  sh.group.options.forEach(function(o, i) {
+    var on = sh.opt && sh.opt.id === o.id;
+    var word = o.temp === 'HOT' ? '따뜻하게' : o.temp === 'ICE' ? '차갑게' : '';
+    html += '<button class="temp-opt ' + esc(o.temp) + (on ? ' on' : '') + '" data-a="pickTemp" data-i="' + i + '"' + (o.soldOut ? ' disabled' : '') + '>' +
+      tempLabel(o.temp) + '<small>' + (o.soldOut ? '품절이에요' : showPay() ? word + (word ? ' · ' : '') + won(o.price) : word) + '</small></button>';
+  });
+  html += '</div>';
+  if (!sh.opt) html += '<div class="temp-ask">먼저 HOT 또는 ICE를 눌러 주세요</div>';
+  return html;
+}
+
+function renderCart() {
+  if (!state.cart.length) {
+    return '<div class="wrap">' + topbar('goMenu', '🧾 주문 확인') + '<div class="empty">🛒 담은 음료가 없어요</div>' +
+      '<div style="text-align:center"><button class="btn-main" style="max-width:360px;width:100%" data-a="goMenu">🥤 음료 고르러 가기</button></div></div>';
+  }
+  var lines = '';
+  state.cart.forEach(function(c, i) {
+    lines += '<div class="line' + (c.soldOut ? ' soldout' : '') + '"><div class="line-emoji">' + esc(c.emoji) + '</div>' +
+      '<div class="line-main"><div class="line-name">' + esc(c.name) + (c.soldOut ? '<span class="soldout-tag">품절 · 빼 주세요</span>' : '') + '</div>' +
+        (c.memo ? '<div class="line-memo">📝 ' + esc(c.memo) + '</div>' : '') +
+        '<div class="mini-qty" style="margin-top:6px"><button class="mini-btn" data-a="cartQty" data-i="' + i + '" data-v="-1">−</button><b style="font-size:20px;min-width:44px;text-align:center">' + c.qty + '잔</b><button class="mini-btn" data-a="cartQty" data-i="' + i + '" data-v="1">+</button>' +
+        '<button class="del-btn" data-a="cartDel" data-i="' + i + '" aria-label="빼기">🗑️</button></div>' +
+      '</div>' +
+      (showPay() ? '<div class="line-amt">' + won(c.qty * c.price) + '</div>' : '') + '</div>';
+  });
+  return '<div class="wrap">' + topbar('goMenu', '🧾 주문 확인') +
+    (state.sendError ? '<div class="error-box">⚠️ ' + esc(state.sendError) + '</div>' : '') +
+    '<div class="card"><div class="card-title">담은 음료</div>' + lines +
+      '<div class="total"><span>합계</span><span class="total-num">' + cartCount() + '잔' + (showPay() ? ' · ' + won(cartTotal()) : '') + '</span></div></div>' +
+    '<div class="card"><div class="card-title">🙋 ' + (state.staffOrdering ? '손님 이름이나 별명' : '이름이나 별명을 알려 주세요') + '</div>' +
+      '<input class="text-input" id="customerName" maxlength="20" placeholder="예: 김정성, 3반 친구 (안 적어도 돼요)" value="' + esc(state.customerName) + '" />' +
+      '<div style="font-size:15px;color:#6b7280;margin-top:8px">안 적으면 대기번호로만 불러 드려요</div></div>' +
+    (showPay() ? '<div class="notice">💵 계산은 음료를 받을 때 카운터에서 <u>현금</u>으로 해요</div>' : '') +
+    (state.staffOrdering ? '' : IS_MOBILE ? '<div class="order-warn">📵 주문한 뒤에는 휴대폰 화면을 켜 두세요.<br>화면이 꺼지면 "완성!" 알림이 오지 않아요.</div>'
+                                           : '<div class="order-warn">💻 주문한 뒤 이 탭은 닫지 마세요.<br>다른 창을 보고 있어도 소리로 알려 드려요.</div>') +
+    '<div class="sheet-btns"><button class="btn-sub" data-a="goMenu">← 더 고르기</button>' +
+      '<button class="btn-main" data-a="sendOrder"' + (state.sending ? ' disabled' : '') + '>' + (state.sending ? '⏳ 보내는 중...' : '✅ 주문하기') + '</button></div>' +
+  '</div>';
+}
+
+function orderLines(o) {
+  var html = '';
+  o.items.forEach(function(it) {
+    html += '<div class="line"><div class="line-main"><div class="line-name">' + esc(it.name) + ' × ' + it.qty + '</div>' +
+      (it.memo ? '<div class="line-memo">📝 ' + esc(it.memo) + '</div>' : '') + '</div>' +
+      (showPay() ? '<div class="line-amt">' + won(it.amount) + '</div>' : '') + '</div>';
+  });
+  if (!showPay()) return html;
+  return html + '<div class="total"><span>합계</span><span class="total-num">' + won(o.total) + '</span></div>';
+}
+
+function stepsHtml(status) {
+  var idx = -1;
+  STEPS.forEach(function(s, i) { if (s.status === status) idx = i; });
+  var html = '<div class="steps">';
+  STEPS.forEach(function(s, i) {
+    html += '<div class="step' + (i < idx ? ' on' : '') + (i === idx ? ' now' : '') + '"><span class="s-emoji">' + s.emoji + '</span>' + s.label + '</div>';
+  });
+  return html + '</div>';
+}
+
+// 손님에게 보내는 알림
+var ALERTS = {
+  '만드는 중': { kind: 'make', emoji: '☕', title: '음료를 만들기 시작했어요', body: '조금만 기다려 주세요!' },
+  '완성': { kind: 'ready', emoji: '🔔', title: '음료가 완성됐어요!', body: '카운터로 와서 받아 가세요.' },
+  '취소': { kind: 'cancel', emoji: '✖️', title: '주문이 취소됐어요', body: '' },
+  '전달 완료': { kind: 'done', emoji: '😊', title: '맛있게 드세요!', body: '정성카페를 찾아 주셔서 고맙습니다.' }
+};
+// ===== 컴퓨터(인터넷 창) 알림 =====
+var IS_MOBILE = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+var IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function notifyPerm() {
+  try { return ('Notification' in window) ? Notification.permission : 'unsupported'; } catch (e) { return 'unsupported'; }
+}
+// 버튼을 누를 때 물어봐야 브라우저가 허락 창을 보여 줘요
+function askNotify() {
+  try {
+    if (notifyPerm() !== 'default') return;
+    var done = function(p) { state.notifyPerm = p; render(); if (p === 'granted') showToast('💻 컴퓨터 알림을 켰어요'); };
+    var r = Notification.requestPermission(done);
+    if (r && r.then) r.then(done).catch(function() { done(notifyPerm()); });
+  } catch (e) { state.notifyPerm = 'unsupported'; }
+}
+function sysNotify(title, body, stay) {
+  try {
+    if (notifyPerm() !== 'granted') return;
+    // stay: 완성·취소는 누를 때까지 남고, 만들기 시작은 7초 뒤 저절로 닫혀요
+    var n = new Notification(title, { body: body, tag: 'jungsung-' + title, requireInteraction: !!stay });
+    n.onclick = function() { try { window.focus(); } catch (e) {} n.close(); };
+    if (!stay) setTimeout(function() { try { n.close(); } catch (e) {} }, AUTO_CLOSE_SEC * 1000);
+  } catch (e) {}
+}
+
+var titleTimer = null, BASE_TITLE = document.title;
+function flashTitle(text) {
+  clearInterval(titleTimer);
+  var on = false;
+  titleTimer = setInterval(function() {
+    if (!document.hidden) { clearInterval(titleTimer); document.title = BASE_TITLE; return; }
+    on = !on; document.title = on ? text : BASE_TITLE;
+  }, 1000);
+}
+function notifyStatus(o) {
+  var a = ALERTS[o.status];
+  if (!a) return;
+  playSound(a.kind);
+  if (document.hidden && o.status !== '전달 완료') flashTitle('🔔 ' + o.number + '번 ' + a.title);
+  // 다른 창·탭을 보고 있을 때는 컴퓨터 알림 창도 띄워요 (허락했을 때만)
+  if (document.hidden && o.status !== '전달 완료') {
+    sysNotify('☕ 정성카페 ' + o.number + '번 · ' + a.title, o.status === '취소' ? '이유: ' + (o.cancelReason || '카운터에 물어봐 주세요') : a.body, o.status !== '만드는 중');
+  }
+  if (o.status === '전달 완료') { showToast('😊 ' + o.number + '번 · 맛있게 드세요!'); return; }
+  // 같은 주문의 예전 알림창은 빼고, 가장 새 소식만 보여 줘요
+  state.alerts = state.alerts.filter(function(x) { return x.number !== o.number; });
+  state.alerts.push({ number: o.number, status: o.status, reason: o.cancelReason || '', id: Date.now() + Math.random() });
+  scheduleAutoClose();
+}
+// '만들기 시작했어요' 알림창은 7초 뒤에 저절로 닫혀요 (완성·취소는 '확인했어요'를 눌러야 닫혀요)
+var AUTO_CLOSE_SEC = 7, autoCloseTimer = null;
+function scheduleAutoClose() {
+  var al = state.alerts[0];
+  if (!al || al.status !== '만드는 중' || al.closeAt) return;
+  al.closeAt = Date.now() + AUTO_CLOSE_SEC * 1000;
+  clearInterval(autoCloseTimer);
+  autoCloseTimer = setInterval(function() {
+    var head = state.alerts[0];
+    if (!head || head.id !== al.id) { clearInterval(autoCloseTimer); return; }
+    if (Date.now() >= al.closeAt) { clearInterval(autoCloseTimer); state.alerts.shift(); render(); scheduleAutoClose(); }
+    else render();
+  }, 1000);
+}
+function renderAlert() {
+  var al = state.alerts[0], a = ALERTS[al.status];
+  var left = al.closeAt ? Math.max(0, Math.ceil((al.closeAt - Date.now()) / 1000)) : 0;
+  return '<div class="overlay center"><div class="alert-box alert-' + a.kind + '" data-stop="1">' +
+    '<div class="alert-emoji">' + a.emoji + '</div>' +
+    '<div class="alert-num">' + al.number + '번 주문</div>' +
+    '<div class="alert-title">' + a.title + '</div>' +
+    (al.status === '취소'
+      ? '<div class="alert-reason">이유: ' + esc(al.reason || '직원에게 물어봐 주세요') + '</div><div class="alert-body">궁금한 점은 카운터에 물어봐 주세요.</div>'
+      : '<div class="alert-body">' + a.body + '</div>') +
+    '<button class="btn-main" style="width:100%" data-a="closeAlert">확인했어요</button>' +
+    (al.closeAt ? '<div style="margin-top:10px;font-size:15px;color:#6b7280">' + left + '초 뒤에 저절로 닫혀요</div>' : '') +
+  '</div></div>';
+}
+function cancelReasonHtml(o) {
+  return o.status === '취소' && o.cancelReason ? '<div class="reason-box">취소 이유: ' + esc(o.cancelReason) + '</div>' : '';
+}
+
+function statusMessage(status) {
+  return {
+    '접수': '📝 주문이 들어갔어요. 조금만 기다려 주세요!',
+    '만드는 중': '☕ 지금 음료를 만들고 있어요',
+    '완성': '🔔 완성! 카운터로 받으러 오세요',
+    '전달 완료': '😊 맛있게 드세요. 고맙습니다!',
+    '취소': '✖ 취소된 주문이에요'
+  }[status] || '';
+}
+
+function renderDone() {
+  var c = state.current;
+  var o = c ? state.myOrderData[key(c)] : null;
+  var staffBack = state.staffOrdering;
+  var body = '<div class="num-box' + (state.justReady === (c && key(c)) ? ' ready-flash' : '') + '">' +
+    '<div class="num-label">대기번호</div><div class="num-big">' + (c ? c.number : '-') + '번</div>' +
+    (o && o.customer ? '<div class="num-who">' + esc(o.customer) + ' 님</div>' : '') +
+    (o ? stepsHtml(o.status) + '<div class="status-msg">' + statusMessage(o.status) + '</div>' + cancelReasonHtml(o) : '<div class="status-msg">📝 주문이 들어갔어요!</div>') +
+  '</div>';
+  if (!staffBack && (!o || (o.status !== '취소' && o.status !== '전달 완료'))) {
+    if (IS_MOBILE) {
+      body += '<div class="screen-warn">' +
+        '<div class="sw-icon">📵</div>' +
+        '<div class="sw-title">휴대폰 화면을 끄지 마세요!</div>' +
+        '<div class="sw-body">화면이 꺼지거나 다른 앱을 열면 <b>소리·진동·알림창이 오지 않아요.</b><br>음료를 받을 때까지 <b>이 화면을 켜 두고</b>, 무음 모드는 꺼 주세요.' +
+          (IS_IOS ? '<br>📱 아이폰은 <b>진동이 되지 않아요.</b> 소리와 알림창으로 알려 드려요. 아래 버튼으로 소리가 나는지 먼저 확인해 주세요.' : '') + '</div>' +
+        (state.wakeOn ? '<div class="wake-on">🔆 주문이 끝날 때까지 화면이 저절로 꺼지지 않게 해 두었어요</div>' : '') +
+        '<div class="sw-row"><button data-a="testSound">🔔 알림 소리 들어 보기</button></div>' +
+      '</div>';
+    } else {
+      var perm = notifyPerm();
+      body += '<div class="screen-warn">' +
+        '<div class="sw-icon">💻</div>' +
+        '<div class="sw-title">이 탭은 닫지 마세요!</div>' +
+        '<div class="sw-body">다른 창이나 탭에서 일하고 있어도, 음료 상태가 바뀌면 <b>소리</b>로 알려 줘요.<br>컴퓨터 <b>스피커 소리를 켜 두세요.</b> 탭을 닫으면 알림이 오지 않아요.</div>' +
+        (perm === 'granted' ? '<div class="wake-on">💻 컴퓨터 알림 창도 켜져 있어요</div>' : '') +
+        '<div class="sw-row"><button data-a="testSound">🔔 알림 소리 들어 보기</button>' +
+          (perm === 'default' ? '<button data-a="askNotify">💻 컴퓨터 알림 창 켜기</button>' : '') + '</div>' +
+        (perm === 'denied' || perm === 'unsupported' ? '<div style="font-size:14px;margin-top:8px;color:#92400e">이 화면에서는 컴퓨터 알림 창을 띄울 수 없어서 소리로 알려 드려요.</div>' : '') +
+      '</div>';
+    }
+  }
+  if (o) {
+    body += '<div class="card"><div class="card-title">🧾 주문 내역</div>' + orderLines(o) + '</div>';
+    if (o.status !== '취소' && o.status !== '전달 완료' && showPay()) body += '<div class="notice">💵 음료를 받을 때 카운터에서 <u>' + won(o.total) + '</u>을 현금으로 내 주세요</div>';
+    if (o.status === '접수' && !staffBack) body += '<div style="text-align:center;margin-bottom:16px"><button class="btn-danger" data-a="askCancel" data-k="' + esc(key(c)) + '">✖ 주문 취소하기</button><div style="font-size:15px;color:#6b7280;margin-top:6px">만들기 시작하면 취소할 수 없어요</div></div>';
+  }
+  body += '<div class="sheet-btns">' +
+    (staffBack ? '<button class="btn-main" data-a="backToStaff">🧑‍🎓 직원 화면으로</button>'
+               : '<button class="btn-sub" data-a="goMyOrders">📋 내 주문</button><button class="btn-main" data-a="goHome">🏠 처음으로</button>') +
+  '</div>';
+  return '<div class="wrap" style="padding-top:24px">' + body + '</div>';
+}
+
+function renderMyOrders() {
+  var list = state.myOrders.slice().reverse();
+  var body = '';
+  if (!list.length) body = '<div class="empty">📭 이 기기에서 한 주문이 없어요</div>';
+  list.forEach(function(m) {
+    var o = state.myOrderData[key(m)];
+    body += '<div class="card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">' +
+      '<span class="oc-num">' + m.number + '번</span>' + (o ? statusBadge(o.status) : '') +
+      '<span class="oc-time" style="margin-left:auto">' + esc(m.date) + (o ? ' ' + esc(o.time.slice(0, 5)) : '') + '</span></div>' +
+      (o ? '<div class="status-msg" style="text-align:left;font-size:19px;margin:0 0 8px">' + statusMessage(o.status) + '</div>' + cancelReasonHtml(o) + orderLines(o) : '<div class="loading" style="padding:12px">불러오는 중...</div>') +
+      (o && o.status === '접수' ? '<div style="margin-top:12px;text-align:right"><button class="btn-danger" data-a="askCancel" data-k="' + esc(key(m)) + '">✖ 취소하기</button></div>' : '') +
+    '</div>';
+  });
+  return '<div class="wrap">' + topbar('goHome', '📋 내 주문') + body + '</div>';
+}
+
+function renderLogin() {
+  var dots = state.pinInput ? '●'.repeat(state.pinInput.length) : '<span style="color:#d1d5db">●●●●</span>';
+  var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function(n) { return '<button class="key" data-a="pinAdd" data-v="' + n + '">' + n + '</button>'; }).join('');
+  return '<div class="wrap">' + demoNote() + topbar('goHome', '🔐 직원 확인') +
+    '<div class="login-card"><div style="text-align:center;font-size:56px">🧑‍🎓</div>' +
+      '<div style="text-align:center;font-size:20px;font-weight:bold;color:#065f46">직원 비밀번호를 눌러 주세요</div>' +
+      '<div class="pw-display' + (state.pinError ? ' error' : '') + '">' + dots + '</div>' +
+      (state.pinError ? '<div style="text-align:center;color:#dc2626;font-weight:bold;margin-bottom:10px">⚠️ 비밀번호가 틀려요</div>' : '') +
+      '<div class="keypad">' + keys + '<button class="key" data-a="pinBack">←</button><button class="key" data-a="pinAdd" data-v="0">0</button><button class="key key-ok" data-a="pinTry">✓</button></div>' +
+    '</div></div>';
+}
+
+// 파일로 직접 열었을 때(스프레드시트에 연결 안 됨)는 직원 화면에만 작게 알려 줘요. 손님 화면에는 보이지 않아요.
+function demoNote() {
+  return IS_GAS ? '' : '<div class="demo-note">🧪 파일로 열어서 이 기기 안에서만 연습하는 중이에요 (스프레드시트에 저장되지 않아요)</div>';
+}
+function renderStaff() {
+  var tabs = '<div class="staff-tabs">' +
+    '<button class="staff-tab' + (state.staffTab === 'orders' ? ' active' : '') + '" data-a="staffTab" data-v="orders">📋 주문 목록</button>' +
+    '<button class="staff-tab" data-a="staffNewOrder">🛒 주문 받기</button>' +
+    '<button class="staff-tab' + (state.staffTab === 'menu' ? ' active' : '') + '" data-a="staffTab" data-v="menu">🍹 메뉴 관리</button>' +
+    '<button class="staff-tab' + (state.staffTab === 'sales' ? ' active' : '') + '" data-a="staffTab" data-v="sales">📊 매출</button>' +
+    '<button class="staff-tab" data-a="openBoardStart">📺 호출 화면</button>' +
+  '</div>';
+  var content = state.staffTab === 'sales' ? renderSales() : state.staffTab === 'menu' ? renderMenuAdmin() : renderOrders();
+  return '<div class="wrap">' + demoNote() + '<div class="topbar"><button class="back-btn" data-a="logout">← 나가기</button><h1 class="page-title" style="color:#065f46">🧑‍🎓 직원 화면</h1><div style="width:80px"></div></div>' + tabs + content + '</div>';
+}
+
+function renderOrders() {
+  if (!state.ordersLoaded) return '<div class="loading">📋 주문을 불러오는 중...</div>';
+  var active = state.orders.filter(function(o) { return o.status === '접수' || o.status === '만드는 중' || o.status === '완성'; });
+  var finished = state.orders.filter(function(o) { return o.status === '전달 완료' || o.status === '취소'; });
+  var list = state.filter === 'active' ? active.sort(function(a, b) { return a.number - b.number; }) : finished.sort(function(a, b) { return b.number - a.number; });
+  var head = '<div class="filter-row">' +
+    '<button class="filter' + (state.filter === 'active' ? ' active' : '') + '" data-a="setFilter" data-v="active">🔥 진행 중 (' + active.length + ')</button>' +
+    '<button class="filter' + (state.filter === 'finished' ? ' active' : '') + '" data-a="setFilter" data-v="finished">✔ 끝난 주문 (' + finished.length + ')</button>' +
+    '<button class="refresh-btn" data-a="refreshOrders"' + (state.refreshing ? ' disabled' : '') + '>' + (state.refreshing ? '⏳ 불러오는 중...' : '🔄 새로고침') + '</button>' +
+    '<span class="updated">' + (state.updatedAt ? '⏱ 마지막 확인 ' + pad(state.updatedAt.getHours()) + ':' + pad(state.updatedAt.getMinutes()) + ':' + pad(state.updatedAt.getSeconds()) + '<br>' + (POLL_MS / 1000) + '초마다 자동으로 확인해요' : '') + '</span>' +
+  '</div>';
+  if (!list.length) return head + '<div class="empty">' + (state.filter === 'active' ? '☕ 기다리는 주문이 없어요' : '아직 끝난 주문이 없어요') + '</div>';
+  var cards = '';
+  list.forEach(function(o) {
+    var items = '';
+    o.items.forEach(function(it) {
+      items += '<div class="oc-item">' + tempBadge(it.temp) + ' <b>' + esc(it.name.replace(/\s*(HOT|ICE)$/i, '')) + '</b> × <b>' + it.qty + '</b>' +
+        (it.memo ? '<span class="oc-memo">📝 ' + esc(it.memo) + '</span>' : '') + '</div>';
+    });
+    var busy = state.busy['st' + o.number];
+    var acts = '';
+    if (o.status === '접수') acts = btnAct('act-cancel', o.number, '취소', '✖ 취소', busy) + btnAct('act-make', o.number, '만드는 중', '☕ 만들기 시작', busy);
+    else if (o.status === '만드는 중') acts = btnAct('act-done', o.number, '완성', '🔔 완성', busy);
+    else if (o.status === '완성') acts = btnAct('act-undo', o.number, '만드는 중', '↩ 되돌리기', busy) + btnAct('act-give', o.number, '전달 완료', showPay() ? '💵 돈 받고 전달' : '😊 전달하기', busy);
+    else if (o.status === '전달 완료') acts = btnAct('act-undo', o.number, '완성', '↩ 되돌리기', busy);
+    cards += '<div class="order-card s-' + stClass(o.status) + '">' +
+      '<div class="oc-head"><span class="oc-num">' + o.number + '번</span>' + statusBadge(o.status) +
+        '<span class="oc-who">' + (o.customer ? esc(o.customer) : '') + '</span>' +
+        '<span class="oc-time" style="margin-left:auto">' + esc(o.time.slice(0, 5)) + ' · ' + esc(o.source) + '</span></div>' +
+      items +
+      (o.status === '취소' && o.cancelReason ? '<div class="oc-reason">✖ 취소 이유: ' + esc(o.cancelReason) + '</div>' : '') +
+      '<div class="oc-foot"><span class="oc-total">' + (showPay() ? won(o.total) : '') + '</span>' + acts + '</div>' +
+    '</div>';
+  });
+  return head + '<div class="order-grid">' + cards + '</div>';
+}
+
+function renderMenuAdmin() {
+  if (state.menuError) return '<div class="error-box">⚠️ ' + esc(state.menuError) + '</div>';
+  if (!state.menuLoaded) return '<div class="loading">🍹 메뉴를 불러오는 중...</div>';
+  if (!state.groups.length) return '<div class="empty">📭 아직 메뉴가 없어요. 원가계산기에서 메뉴를 보내 주세요.</div>';
+  var soldCount = state.menu.filter(function(m) { return m.soldOut; }).length;
+  var showing = !state.hidePrice;
+  var html = '<div class="ma-summary"><div style="flex:1;min-width:220px"><b>💵 손님 화면에 가격 보이기</b><br>' +
+      (showing ? '켜져 있으면 가격, 합계, 현금 안내가 보여요.' : '<b style="color:#92400e">꺼져 있어요.</b> 손님 화면에 가격, 합계, 현금 안내가 하나도 나오지 않아요.') + '</div>' +
+      toggleHtml(showing, 'toggleHidePrice', '', state.busy.hp, '', '보여요', '가려요') + '</div>' +
+    '<div class="ma-summary"><div style="flex:1;min-width:220px">' +
+      (soldCount ? '<b style="color:#991b1b">⛔ 품절 ' + soldCount + '개</b>' : '<b style="color:#166534">✅ 모든 메뉴 판매 중</b>') +
+      '<br>스위치가 <b style="color:#166534">초록(켜짐)</b>이면 판매 중, <b style="color:#b91c1c">회색(꺼짐)</b>이면 품절이에요.</div>' +
+      (soldCount ? '<button class="refresh-btn" data-a="clearSoldOut">↩ 모두 판매 중으로</button>' : '') + '</div>';
+  state.groups.forEach(function(g) {
+    var btns = '';
+    g.options.forEach(function(o) {
+      var label = o.temp === 'HOT' || o.temp === 'ICE' ? tempLabel(o.temp) : '판매';
+      btns += toggleHtml(!o.soldOut, 'toggleSoldOut', o.id, state.busy['so' + o.id], label, '판매 중', '품절');
+    });
+    html += '<div class="menu-admin-row"><span style="font-size:32px">' + esc(g.emoji) + '</span><span class="ma-name">' + esc(g.name) + '</span><div class="ma-btns">' + btns + '</div></div>';
+  });
+  return html;
+}
+
+// ===== 호출 화면 (전자칠판·TV) =====
+var BOARD_MAX = { wait: 12, ready: 8 };
+function renderBoardStart() {
+  return '<div class="wrap">' + topbar(state.pin ? 'backToStaffFromBoard' : 'goHome', '📺 호출 화면') +
+    '<div class="card board-start"><div class="card-title">전자칠판·TV에 주문 현황을 크게 띄워요</div>' +
+      '<p style="font-size:17px;line-height:1.6;margin-bottom:12px">손님이 와서 <b>내 음료가 나왔는지</b> 볼 수 있어요. 왼쪽에는 준비 중인 번호, 오른쪽에는 완성된 번호가 크게 나오고, 음료가 완성되면 <b>소리와 음성</b>으로 번호를 불러 줘요.<br>' +
+      '<span style="color:#6b7280;font-size:15px">손님 이름, 음료, 가격은 나오지 않고 주문번호만 나와요.</span></p>' +
+      '<label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:bold;margin:12px 0"><input type="checkbox" id="boardVoice" ' + (state.boardVoice ? 'checked' : '') + ' style="width:24px;height:24px"> 🗣️ 완성되면 "○번 손님, 음료가 나왔어요"라고 말해 주기</label>' +
+      '<button class="btn-main" style="width:100%" data-a="startBoard">📺 이 화면에서 호출 화면 시작하기</button>' +
+      '<div style="font-size:14px;color:#6b7280;margin-top:8px">시작 버튼을 눌러야 소리가 나요. 화면을 크게 보려면 인터넷 창의 전체 화면(F11)을 써 주세요.</div>' +
+    '</div>' +
+    '<div class="card board-start"><div class="card-title">🔗 전자칠판·스탠바이미에서 바로 열기</div>' +
+      '<p style="font-size:16px;line-height:1.6;margin-bottom:8px">아래 주소를 전자칠판·TV의 <b>인터넷 창</b>에서 열면 비밀번호 없이 바로 호출 화면이 나와요. 하이러닝이나 메신저로 보내 열면 편해요.</p>' +
+      (state.boardUrl ? '<input class="board-url" id="boardUrl" readonly value="' + esc(state.boardUrl) + '" />' +
+        '<button class="refresh-btn" style="margin-top:10px" data-a="copyBoardUrl">📋 주소 복사하기</button>'
+        : '<div class="loading" style="padding:10px;font-size:16px">주소를 불러오는 중...</div>') +
+    '</div></div>';
+}
+function boardTime() {
+  var d = new Date();
+  return pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function renderBoard() {
+  var orders = (state.board && state.board.orders) || [];
+  var wait = orders.filter(function(o) { return o.status !== '완성'; }).sort(function(a, b) { return a.number - b.number; });
+  var ready = orders.filter(function(o) { return o.status === '완성'; }).sort(function(a, b) { return a.number - b.number; });
+  var nums = function(list, max, small) {
+    if (!list.length) return '';
+    var html = list.slice(0, max).map(function(o) {
+      return '<div class="bnum' + (state.boardFresh[o.number] ? ' fresh' : '') + '">' + o.number +
+        (small ? '<small>' + (o.status === '만드는 중' ? '만드는 중' : '주문 접수') + '</small>' : '') + '</div>';
+    }).join('');
+    if (list.length > max) html += '<div class="board-empty" style="align-self:center">외 ' + (list.length - max) + '건</div>';
+    return html;
+  };
+  return '<div class="board">' +
+    '<div class="board-top"><div class="board-title">☕ 정성카페 주문 현황</div>' +
+      '<div class="board-clock">' + boardTime() + '</div>' +
+      '<button class="board-voice" data-a="toggleBoardVoice">' + (state.boardVoice ? '🗣️ 음성 켜짐' : '🔇 음성 꺼짐') + '</button>' +
+      '<button class="board-exit" data-a="exitBoard">나가기</button></div>' +
+    (state.boardError ? '<div class="board-empty" style="margin-bottom:1vh;color:#fca5a5">⚠️ ' + esc(state.boardError) + '</div>' : '') +
+    '<div class="board-cols">' +
+      '<div class="board-col wait"><div class="board-head">☕ 준비 중</div><div class="board-nums">' + (nums(wait, BOARD_MAX.wait, true) || '<div class="board-empty">기다리는 주문이 없어요</div>') + '</div></div>' +
+      '<div class="board-col ready"><div class="board-head">🔔 완성! 받아 가세요</div><div class="board-nums">' + (nums(ready, BOARD_MAX.ready, false) || '<div class="board-empty" style="color:#bbf7d0">완성된 음료가 나오면 여기에 번호가 떠요</div>') + '</div></div>' +
+    '</div>' +
+    '<div class="board-foot">내 번호가 <b style="color:#86efac">초록색</b>에 나오면 카운터에서 음료를 받아 가세요</div>' +
+  '</div>';
+}
+function speakKo(text) {
+  try {
+    if (!state.boardVoice || !('speechSynthesis' in window)) return;
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = 0.9;
+    var vs = window.speechSynthesis.getVoices().filter(function(v) { return /ko/i.test(v.lang); });
+    if (vs.length) u.voice = vs[0];
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function loadBoard() {
+  if (state.busy.board) return Promise.resolve();
+  state.busy.board = true;
+  return api('getBoard').then(function(r) {
+    state.busy.board = false;
+    if (!r || !r.ok) { state.boardError = (r && r.error) || '주문을 불러오지 못했어요'; render(); return; }
+    state.boardError = null;
+    var before = state.board ? state.board.orders : null;
+    var wasReady = {};
+    (before || []).forEach(function(o) { if (o.status === '완성') wasReady[o.number] = true; });
+    var newly = r.orders.filter(function(o) { return o.status === '완성' && !wasReady[o.number]; });
+    state.board = r;
+    if (before) {
+      newly.forEach(function(o) { state.boardFresh[o.number] = Date.now(); });
+      if (newly.length) {
+        playSound('ready');
+        setTimeout(function() {
+          speakKo(newly.map(function(o) { return o.number + '번'; }).join(', ') + ' 손님, 음료가 나왔어요. 카운터에서 받아 가세요.');
+        }, 1600);
+      }
+    }
+    Object.keys(state.boardFresh).forEach(function(n) { if (Date.now() - state.boardFresh[n] > 8000) delete state.boardFresh[n]; });
+    render();
+  }).catch(function() { state.busy.board = false; state.boardError = '인터넷 연결을 확인해 주세요'; render(); });
+}
+var boardWake = null;
+function boardKeepOn() {
+  try { if (!boardWake && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then(function(l) { boardWake = l; l.addEventListener('release', function() { boardWake = null; }); }).catch(function() {}); } catch (e) {}
+}
+
+// 켜고 끄는 스위치
+function toggleHtml(on, action, id, busy, label, onText, offText) {
+  return '<button class="switch ' + (on ? 'on' : 'off') + '" data-a="' + action + '"' + (id ? ' data-id="' + esc(id) + '"' : '') +
+    ' role="switch" aria-checked="' + (on ? 'true' : 'false') + '"' + (busy ? ' disabled' : '') + '>' +
+    (label ? '<span class="sw-label">' + label + '</span>' : '') +
+    '<span class="track"><span class="knob"></span></span>' +
+    '<span class="sw-state">' + (busy ? '⏳' : on ? onText : offText) + '</span></button>';
+}
+
+var CANCEL_REASONS = ['재료가 다 떨어졌어요', '지금은 만들 수 없는 음료예요', '주문이 잘못 들어왔어요', '손님이 취소를 부탁했어요'];
+function renderCancelDlg() {
+  var c = state.cancelDlg;
+  var chips = CANCEL_REASONS.map(function(r) {
+    return '<button class="chip' + (c.pick === r ? ' on' : '') + '" data-a="pickReason" data-v="' + esc(r) + '">' + esc(r) + '</button>';
+  }).join('');
+  var ok = c.pick || c.text.trim();
+  return '<div class="overlay"><div class="sheet" data-stop="1">' +
+    '<div style="text-align:center;font-size:52px">✖️</div>' +
+    '<div class="sheet-name" style="text-align:center">' + c.number + '번 주문 취소</div>' +
+    '<div class="label">왜 취소하나요? (손님 화면에 보여요)</div>' +
+    '<div class="chips">' + chips + '</div>' +
+    '<input class="text-input" id="reasonText" maxlength="50" placeholder="직접 적기 (예: 우유가 다 떨어졌어요)" value="' + esc(c.text) + '" />' +
+    (c.error ? '<div class="temp-ask">' + esc(c.error) + '</div>' : '') +
+    '<div class="sheet-btns"><button class="btn-sub" data-a="closeCancelDlg">돌아가기</button>' +
+      '<button class="btn-danger" style="flex:1" data-a="doCancel"' + (c.sending ? ' disabled' : '') + '>' + (c.sending ? '⏳ 취소하는 중...' : '✖ 취소하기') + '</button></div>' +
+    (ok ? '' : '<div style="text-align:center;color:#6b7280;font-size:15px;margin-top:8px">이유를 고르거나 적어야 취소할 수 있어요</div>') +
+  '</div></div>';
+}
+
+function btnAct(cls, num, status, label, busy) {
+  return '<button class="act ' + cls + '" data-a="setStatus" data-n="' + num + '" data-v="' + status + '"' + (busy ? ' disabled' : '') + '>' + label + '</button>';
+}
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+function renderSales() {
+  if (state.salesLoading && !state.sales) return '<div class="loading">📊 매출을 계산하는 중...</div>';
+  if (!state.sales) return '<div class="empty">매출 정보가 없어요</div>';
+  var r = state.sales, s = r.summary;
+  var opts = '';
+  var dates = r.dates.slice();
+  if (dates.indexOf(r.date) < 0) dates.unshift(r.date);
+  dates.forEach(function(d) { opts += '<option value="' + esc(d) + '"' + (d === r.date ? ' selected' : '') + '>' + esc(d) + '</option>'; });
+  var head = '<div class="filter-row"><b style="font-size:18px">📅 날짜</b><select class="date-select" id="salesDate">' + opts + '</select>' +
+    '<button class="refresh-btn" data-a="refreshSales">🔄 새로고침</button></div>';
+
+  var stats = '<div class="stat-row">' +
+    stat('💰 매출', won(s.revenue), '돈을 받은 주문만 더했어요') +
+    stat('😊 이익', won(s.profit), '매출 − 원가') +
+    stat('🥤 판 음료', s.cups + '잔', '주문 ' + s.orders + '건') +
+    stat('⏳ 아직 계산 전', won(s.pendingAmount), '주문 ' + s.pendingOrders + '건 · 취소 ' + s.cancelledOrders + '건') +
+  '</div>';
+
+  var drinkChart, hourChart;
+  if (!s.byDrink.length) {
+    drinkChart = hourChart = '<div class="empty" style="padding:20px">아직 전달 완료된 주문이 없어요</div>';
+  } else {
+    var maxQ = Math.max.apply(null, s.byDrink.map(function(d) { return d.qty; }));
+    drinkChart = '<div class="bars">';
+    s.byDrink.forEach(function(d, i) {
+      drinkChart += '<div class="bar-row" title="' + esc(d.name) + ': ' + d.qty + '잔, ' + won(d.amount) + '">' +
+        '<div class="bar-name">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : '') + esc(d.name) + '</div>' +
+        '<div class="bar-track"><div class="bar" style="width:' + Math.max(2, d.qty / maxQ * 60) + '%"></div><span class="bar-val">' + d.qty + '잔</span></div></div>';
+    });
+    drinkChart += '</div>';
+
+    var maxA = Math.max.apply(null, s.byHour.map(function(h) { return h.amount; })) || 1;
+    hourChart = '<div class="bars">';
+    s.byHour.forEach(function(h) {
+      hourChart += '<div class="bar-row" title="' + h.hour + '시: ' + won(h.amount) + ', ' + h.cups + '잔">' +
+        '<div class="bar-name">' + h.hour + '시 ~ ' + (h.hour + 1) + '시</div>' +
+        '<div class="bar-track"><div class="bar blue" style="width:' + Math.max(h.amount ? 2 : 0, h.amount / maxA * 60) + '%"></div><span class="bar-val">' + won(h.amount) + '</span></div></div>';
+    });
+    hourChart += '</div>';
+  }
+  return head + stats +
+    '<div class="card"><div class="card-title">🏆 인기 음료 순위 (잔 수)</div>' + drinkChart + '</div>' +
+    '<div class="card"><div class="card-title">⏰ 시간대별 매출</div>' + hourChart + '</div>';
+}
+
+function stat(label, num, sub) {
+  return '<div class="stat"><div class="stat-label">' + label + '</div><div class="stat-num">' + num + '</div><div class="stat-sub">' + sub + '</div></div>';
+}
+
+function renderConfirm() {
+  var c = state.confirm;
+  return '<div class="overlay"><div class="sheet" data-stop="1" style="text-align:center">' +
+    '<div style="font-size:56px">🤔</div><div style="font-size:22px;font-weight:bold;margin:12px 0 4px;line-height:1.5">' + esc(c.text) + '</div>' +
+    '<div class="sheet-btns"><button class="btn-sub" style="flex:1" data-a="confirmNo">아니요</button><button class="btn-danger" style="flex:1" data-a="confirmYes">' + esc(c.yes) + '</button></div>' +
+  '</div></div>';
+}
+
+// ===== 동작 =====
+document.addEventListener('click', function(e) {
+  unlockAudio();
+  var el = e.target.closest('[data-a]');
+  if (!el) return;
+  // 팝업 안쪽을 눌렀을 때 바깥(닫기)이 같이 눌리지 않게
+  if (el.classList.contains('overlay') && e.target.closest('[data-stop]')) return;
+  var a = el.getAttribute('data-a');
+  var v = el.getAttribute('data-v');
+  if (ACTIONS[a]) ACTIONS[a](el, v);
+});
+
+document.addEventListener('input', function(e) {
+  if (e.target.id === 'reasonText' && state.cancelDlg) {
+    var was = !!(state.cancelDlg.pick || state.cancelDlg.text.trim());
+    state.cancelDlg.text = e.target.value;
+    var now = !!(state.cancelDlg.pick || state.cancelDlg.text.trim());
+    if (was !== now) { state.cancelDlg.error = null; var pos = e.target.selectionStart; render(); var t = document.getElementById('reasonText'); if (t) { t.focus(); t.setSelectionRange(pos, pos); } }
+  }
+  if (e.target.id === 'memoText' && state.sheet) state.sheet.text = e.target.value;
+  if (e.target.id === 'customerName') state.customerName = e.target.value;
+});
+document.addEventListener('change', function(e) {
+  if (e.target.id === 'salesDate') loadSales(e.target.value);
+});
+
+var ACTIONS = {
+  goHome: function() { state.screen = 'home'; state.staffOrdering = false; render(); window.scrollTo(0, 0); },
+  startOrder: function() { state.staffOrdering = false; state.screen = 'menu'; state.menuLoaded = false; render(); loadMenu(); window.scrollTo(0, 0); },
+  goMenu: function() { state.screen = 'menu'; render(); },
+  reloadMenu: function() { state.menuLoaded = false; render(); loadMenu(); },
+  setTab: function(el, v) { state.tab = v; render(); },
+  openSheet: function(el) {
+    var g = state.groups[Number(el.getAttribute('data-i'))];
+    var avail = g.options.filter(function(o) { return !o.soldOut; });
+    state.sheet = { group: g, opt: g.options.length === 1 && avail.length === 1 ? avail[0] : null, qty: 1, chips: [], text: '' }; render();
+  },
+  soldOutInfo: function(el) {
+    var g = state.groups[Number(el.getAttribute('data-i'))];
+    showToast('😢 ' + eunNeun(g.name) + ' 지금 품절이에요');
+  },
+  closeAlert: function() { state.alerts.shift(); render(); scheduleAutoClose(); },
+  askNotify: function() { askNotify(); },
+  testSound: function() { playSound('ready'); showToast('🔔 이 소리로 알려 줘요'); },
+  pickTemp: function(el) {
+    var sh = state.sheet, o = sh.group.options[Number(el.getAttribute('data-i'))];
+    if (o.soldOut) return;
+    sh.opt = o;
+    var allowed = memoChips(o);
+    sh.chips = sh.chips.filter(function(c) { return allowed.indexOf(c) >= 0; });
+    render();
+  },
+  closeSheet: function() { state.sheet = null; render(); },
+  sheetQty: function(el, v) { state.sheet.qty = Math.min(10, Math.max(1, state.sheet.qty + Number(v))); render(); },
+  toggleChip: function(el, v) {
+    var c = state.sheet.chips, i = c.indexOf(v);
+    if (i >= 0) c.splice(i, 1); else c.push(v);
+    render();
+  },
+  addToCart: function() {
+    var sh = state.sheet, d = sh.opt;
+    if (!d) { showToast('🌡️ HOT 또는 ICE를 먼저 골라 주세요'); return; }
+    var memo = sh.chips.concat(sh.text.trim() ? [sh.text.trim()] : []).join(', ').slice(0, 40);
+    var same = null;
+    state.cart.forEach(function(c) { if (c.id === d.id && c.memo === memo) same = c; });
+    if (same) same.qty = Math.min(10, same.qty + sh.qty);
+    else state.cart.push({ id: d.id, name: d.name, emoji: d.emoji, temp: d.temp, price: d.price, qty: sh.qty, memo: memo });
+    state.sheet = null;
+    showToast('🛒 ' + d.name + ' ' + sh.qty + '잔을 담았어요');
+  },
+  goCart: function() { state.sendError = null; state.screen = 'cart'; render(); window.scrollTo(0, 0); },
+  cartQty: function(el, v) {
+    var c = state.cart[Number(el.getAttribute('data-i'))];
+    c.qty = Math.min(10, Math.max(1, c.qty + Number(v))); render();
+  },
+  cartDel: function(el) { state.cart.splice(Number(el.getAttribute('data-i')), 1); render(); },
+  sendOrder: function() {
+    if (state.sending || !state.cart.length) return;
+    state.sending = true; state.sendError = null; render();
+    var order = {
+      customer: state.customerName.trim(),
+      items: state.cart.map(function(c) { return { id: c.id, qty: c.qty, memo: c.memo }; }),
+      source: state.staffOrdering ? '직원' : '손님',
+      pin: state.staffOrdering ? state.pin : null
+    };
+    if (!IS_MOBILE && !state.staffOrdering) askNotify();
+    api('placeOrder', order).then(function(r) {
+      state.sending = false;
+      if (!r || !r.ok) {
+        state.sendError = (r && r.error) || '주문을 보내지 못했어요';
+        if (r && r.soldOutIds) state.cart.forEach(function(c) { c.soldOut = r.soldOutIds.indexOf(c.id) >= 0; });
+        render(); loadMenu();
+        return;
+      }
+      state.current = { date: r.date, number: r.number, token: r.token, seen: '접수' };
+      if (!state.staffOrdering) {
+        var list = (store.get('myOrders') || []).filter(function(m) { return m.date === r.date; });
+        list.push(state.current);
+        store.set('myOrders', list.slice(-20));
+      }
+      state.myOrderData[key(state.current)] = {
+        number: r.number, date: r.date, time: '', customer: order.customer, status: '접수', source: order.source,
+        total: cartTotal(),
+        items: state.cart.map(function(c) { return { name: c.name, temp: c.temp, qty: c.qty, price: c.price, amount: c.qty * c.price, memo: c.memo }; })
+      };
+      state.cart = []; state.customerName = '';
+      state.screen = 'done'; render(); window.scrollTo(0, 0);
+      if (!state.staffOrdering) keepScreenOn();
+      if (!state.staffOrdering) loadMyOrders();
+    }).catch(function() { state.sending = false; state.sendError = '인터넷 연결을 확인하고 다시 눌러 주세요'; render(); });
+  },
+  goMyOrders: function() { state.screen = 'myorders'; render(); loadMyOrders(); window.scrollTo(0, 0); },
+  askCancel: function(el) {
+    var k = el.getAttribute('data-k');
+    var m = null;
+    (store.get('myOrders') || []).forEach(function(x) { if (key(x) === k) m = x; });
+    if (!m) return;
+    state.confirm = { text: m.number + '번 주문을 취소할까요?', yes: '네, 취소해요', onYes: function() {
+      api('cancelMyOrder', m.date, m.number, m.token).then(function(r) {
+        if (!r || !r.ok) showToast((r && r.error) || '취소하지 못했어요');
+        else {
+          // 내가 직접 취소한 것은 알림 창을 띄우지 않아요
+          var saved = store.get('myOrders') || [];
+          saved.forEach(function(x) { if (key(x) === k) x.seen = '취소'; });
+          store.set('myOrders', saved);
+          showToast('✖ ' + m.number + '번 주문을 취소했어요');
+        }
+        loadMyOrders();
+      }).catch(function() { showToast('인터넷 연결을 확인해 주세요'); });
+    } };
+    render();
+  },
+  confirmNo: function() { state.confirm = null; render(); },
+  confirmYes: function() { var f = state.confirm.onYes; state.confirm = null; render(); f(); },
+
+  // 직원
+  goStaff: function() {
+    if (state.pin) { state.screen = 'staff'; render(); loadOrders(); return; }
+    state.screen = 'login'; state.pinInput = ''; state.pinError = false; render();
+  },
+  pinAdd: function(el, v) { if (state.pinInput.length < 8) state.pinInput += v; state.pinError = false; render(); },
+  pinBack: function() { state.pinInput = state.pinInput.slice(0, -1); render(); },
+  pinTry: function() {
+    var p = state.pinInput;
+    api('staffLogin', p).then(function(r) {
+      if (r && r.ok) {
+        state.pin = p; state.pinInput = ''; state.screen = 'staff'; state.staffTab = 'orders';
+        state.ordersLoaded = false; render(); loadOrders();
+      } else { state.pinError = true; state.pinInput = ''; render(); }
+    }).catch(function() { showToast('인터넷 연결을 확인해 주세요'); });
+  },
+  logout: function() { state.pin = null; state.screen = 'home'; state.staffOrdering = false; state.sales = null; render(); },
+  staffTab: function(el, v) {
+    state.staffTab = v; render();
+    if (v === 'sales') loadSales(state.salesDate);
+    else if (v === 'menu') { state.menuLoaded = false; render(); loadMenu(); }
+    else loadOrders();
+  },
+  toggleSoldOut: function(el) {
+    var id = el.getAttribute('data-id');
+    var m = null;
+    state.menu.forEach(function(x) { if (x.id === id) m = x; });
+    if (!m) return;
+    var next = !m.soldOut;
+    state.busy['so' + id] = true; render();
+    api('setSoldOut', state.pin, id, next).then(function(r) {
+      state.busy['so' + id] = false;
+      if (!r || !r.ok) { showToast((r && r.error) || '바꾸지 못했어요'); return; }
+      state.menu.forEach(function(x) { x.soldOut = r.soldOut.indexOf(x.id) >= 0; });
+      state.groups = groupMenu(state.menu);
+      showToast(next ? '⛔ ' + m.name + ' 품절로 바꿨어요' : '✅ ' + m.name + ' 다시 판매해요');
+    }).catch(function() { state.busy['so' + id] = false; showToast('인터넷 연결을 확인해 주세요'); render(); });
+  },
+  clearSoldOut: function() {
+    state.confirm = { text: '모든 메뉴를 다시 판매 중으로 바꿀까요?', yes: '네, 바꿔요', onYes: function() {
+      api('clearSoldOut', state.pin).then(function(r) {
+        if (!r || !r.ok) { showToast((r && r.error) || '바꾸지 못했어요'); return; }
+        state.menu.forEach(function(x) { x.soldOut = false; });
+        state.groups = groupMenu(state.menu);
+        showToast('✅ 모든 메뉴를 판매 중으로 바꿨어요');
+      }).catch(function() { showToast('인터넷 연결을 확인해 주세요'); });
+    } };
+    render();
+  },
+  toggleHidePrice: function() {
+    var next = !state.hidePrice;
+    state.busy.hp = true; render();
+    api('setHidePrice', state.pin, next).then(function(r) {
+      state.busy.hp = false;
+      if (!r || !r.ok) { showToast((r && r.error) || '바꾸지 못했어요'); return; }
+      state.hidePrice = r.hidePrice;
+      showToast(r.hidePrice ? '🙈 가격 보이기를 껐어요. 손님 화면에서 가격을 모두 가려요' : '💵 가격 보이기를 켰어요. 손님 화면에 가격이 보여요');
+    }).catch(function() { state.busy.hp = false; showToast('인터넷 연결을 확인해 주세요'); render(); });
+  },
+  pickReason: function(el, v) { var c = state.cancelDlg; c.pick = c.pick === v ? null : v; c.error = null; render(); },
+  closeCancelDlg: function() { state.cancelDlg = null; render(); },
+  doCancel: function() {
+    var c = state.cancelDlg;
+    if (c.sending) return;
+    var reason = [c.pick, c.text.trim()].filter(function(x) { return x; }).join(' · ').slice(0, 60);
+    if (!reason) { c.error = '취소 이유를 고르거나 적어 주세요'; render(); return; }
+    c.sending = true; render();
+    api('setStatus', state.pin, c.number, '취소', reason).then(function(r) {
+      if (!r || !r.ok) { c.sending = false; c.error = (r && r.error) || '취소하지 못했어요'; render(); return; }
+      state.cancelDlg = null;
+      showToast('✖ ' + c.number + '번 주문을 취소했어요');
+      loadOrders();
+    }).catch(function() { c.sending = false; c.error = '인터넷 연결을 확인해 주세요'; render(); });
+  },
+  openBoardStart: function() {
+    state.screen = 'boardStart'; render(); window.scrollTo(0, 0);
+    if (!state.boardUrl) api('getBoardUrl').then(function(r) { if (r && r.ok) { state.boardUrl = r.url; render(); } }).catch(function() {});
+  },
+  backToStaffFromBoard: function() { state.screen = 'staff'; state.staffTab = 'orders'; render(); loadOrders(); },
+  startBoard: function() {
+    var cb = document.getElementById('boardVoice');
+    if (cb) state.boardVoice = cb.checked;
+    unlockAudio();
+    // 음성도 미리 한 번 열어 둬요 (아무 말 없이)
+    try { if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } } catch (e) {}
+    try { var el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(function() {}); } catch (e) {}
+    boardKeepOn();
+    state.board = null; state.boardFresh = {};
+    state.screen = 'board'; render(); loadBoard();
+  },
+  toggleBoardVoice: function() { state.boardVoice = !state.boardVoice; render(); if (state.boardVoice) speakKo('음성 안내를 켰어요'); },
+  exitBoard: function() {
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+    try { if (boardWake) boardWake.release(); } catch (e) {}
+    state.screen = 'boardStart'; render();
+  },
+  copyBoardUrl: function() {
+    var t = document.getElementById('boardUrl');
+    var done = function() { showToast('📋 주소를 복사했어요'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(state.boardUrl).then(done).catch(function() { t.select(); document.execCommand('copy'); done(); });
+      else { t.select(); document.execCommand('copy'); done(); }
+    } catch (e) { showToast('주소를 길게 눌러 복사해 주세요'); }
+  },
+  staffNewOrder: function() {
+    state.staffOrdering = true; state.cart = []; state.customerName = '';
+    state.screen = 'menu'; state.menuLoaded = false; render(); loadMenu();
+  },
+  backToStaff: function() { state.staffOrdering = false; state.cart = []; state.screen = 'staff'; state.staffTab = 'orders'; render(); loadOrders(); },
+  setFilter: function(el, v) { state.filter = v; render(); },
+  refreshOrders: function() { if (!state.refreshing) loadOrders(true); },
+  refreshSales: function() { loadSales(state.salesDate); },
+  setStatus: function(el, v) {
+    var n = Number(el.getAttribute('data-n'));
+    var doIt = function() {
+      state.busy['st' + n] = true; render();
+      api('setStatus', state.pin, n, v).then(function(r) {
+        state.busy['st' + n] = false;
+        if (!r || !r.ok) showToast((r && r.error) || '바꾸지 못했어요');
+        else state.orders.forEach(function(o) { if (o.number === n) o.status = v; });
+        render(); loadOrders();
+      }).catch(function() { state.busy['st' + n] = false; showToast('인터넷 연결을 확인해 주세요'); render(); });
+    };
+    if (v === '취소') { state.cancelDlg = { number: n, pick: null, text: '', error: null, sending: false }; render(); }
+    else doIt();
+  }
+};
+
+// ===== 자동 새로고침 =====
+// 손님: 이 기기에 진행 중인 주문이 있으면 어느 화면에 있든 상태를 확인해요
+function hasActiveMine() {
+  return (store.get('myOrders') || []).some(function(m) { return m.seen !== '전달 완료' && m.seen !== '취소'; });
+}
+function pollNow() {
+  if (state.screen === 'board') { loadBoard(); return; }
+  if (state.screen === 'staff' && state.staffTab === 'orders') loadOrders();
+  else if (state.screen !== 'staff' && state.screen !== 'login' && state.screen !== 'boardStart' && hasActiveMine()) loadMyOrders();
+}
+// 다른 창이나 탭을 보고 있어도 계속 확인해요 (컴퓨터에서 소리·알림 창이 오도록)
+setInterval(function() { if (state.screen !== 'board') pollNow(); }, POLL_MS);
+setInterval(function() { if (state.screen === 'board') { loadBoard(); boardKeepOn(); } }, 5000);
+// ===== 화면 켜짐 유지 (지원하는 휴대폰·브라우저에서만) =====
+var wakeLock = null;
+function keepScreenOn() {
+  if (wakeLock || !hasActiveMine() || !('wakeLock' in navigator)) return;
+  try {
+    navigator.wakeLock.request('screen').then(function(l) {
+      wakeLock = l; state.wakeOn = true; render();
+      l.addEventListener('release', function() { wakeLock = null; state.wakeOn = false; });
+    }).catch(function() { state.wakeOn = false; });
+  } catch (e) {}
+}
+function releaseScreen() {
+  if (wakeLock && !hasActiveMine()) { try { wakeLock.release(); } catch (e) {} wakeLock = null; state.wakeOn = false; }
+}
+setInterval(function() { if (!document.hidden) { if (hasActiveMine()) keepScreenOn(); else releaseScreen(); } }, POLL_MS);
+
+// 화면을 다시 켜면 바로 확인하고, 꺼져 있던 동안 알림이 안 왔다는 걸 알려 줘요
+var hiddenAt = 0;
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  var wasOff = hiddenAt && Date.now() - hiddenAt > 5000 && hasActiveMine() && state.screen !== 'staff';
+  hiddenAt = 0;
+  try { if (audioCtx && audioCtx.state !== 'running') audioCtx.resume(); } catch (e) {}
+  pollNow();
+  keepScreenOn();
+  if (wasOff && IS_MOBILE) showToast('📵 화면이 꺼져 있는 동안에는 알림이 오지 않아요. 지금 주문 상태를 다시 확인했어요.');
+});
+
+// =====================================================================
+//  체험 모드 (스프레드시트 없이 이 기기에서만 동작)
+//  Code.gs와 같은 규칙으로 움직여요. 가격은 연습용이에요.
+// =====================================================================
+var MOCK = (function() {
+  var PIN = '1234';
+  var DEMO_MENU = [
+    ['d_espresso', '☕', '에스프레소', 1250, 2000], ['d_ame_hot', '♨️', '아메리카노 HOT', 1323, 2000], ['d_ame_ice', '🧊', '아메리카노 ICE', 1336, 2000],
+    ['d_aerocano', '☁️', '에어리카노', 1336, 2500], ['d_cappuccino', '🫖', '카푸치노', 1493, 2000], ['d_latte', '🥛', '카페라떼', 1493, 2000],
+    ['d_vanilla_hot', '🍦', '바닐라라떼 HOT', 1773, 2500], ['d_vanilla_ice', '🍨', '바닐라라떼 ICE', 1786, 2500], ['d_grape_ade', '🍇', '청포도에이드', 1616, 2500],
+    ['d_grapefruit_ade', '🍊', '블랙자몽에이드', 1941, 2500], ['d_icetea', '🧋', '아이스티', 1236, 2000], ['d_steammilk', '🥛', '스팀밀크', 993, 1500],
+    ['d_choco', '🍫', '초코라떼 HOT', 1463, 2000], ['d_choco_ice', '🍫', '초코라떼 ICE', 1476, 2000], ['d_sakura', '🌸', '벚꽃라떼 HOT', 1763, 2500],
+    ['d_sakura_ice', '🌸', '벚꽃라떼 ICE', 1776, 2500], ['d_hibiscus', '🌺', '히비스커스티 HOT', 1123, 2000], ['d_hibiscus_ice', '🌺', '히비스커스티 ICE', 1136, 2000],
+    ['d_peach_hot', '🍑', '써니복숭아향티 HOT', 1123, 2000], ['d_peach', '🍑', '써니복숭아향티 ICE', 1136, 2000], ['d_mintchoco_hot', '🌿', '민티초콜릿티 HOT', 1123, 2000],
+    ['d_mintchoco', '🌿', '민티초콜릿티 ICE', 1136, 2000], ['d_grapefruit_hot', '♨️', '블랙자몽티 HOT', 1558, 2500], ['d_grapefruit_ice', '🧊', '블랙자몽티 ICE', 1571, 2500]
+  ];
+  var TEMP_MAP = { d_espresso: 'HOT', d_cappuccino: 'HOT', d_latte: 'HOT', d_steammilk: 'HOT', d_aerocano: 'ICE', d_grape_ade: 'ICE', d_grapefruit_ade: 'ICE', d_icetea: 'ICE' };
+  var NEXT = { '접수': ['만드는 중', '취소'], '만드는 중': ['완성'], '완성': ['전달 완료', '만드는 중'], '전달 완료': ['완성'], '취소': [] };
+  function tempOf(id, name) { if (/HOT/i.test(name)) return 'HOT'; if (/ICE/i.test(name)) return 'ICE'; return TEMP_MAP[id] || '-'; }
+  function menu() { return DEMO_MENU.map(function(m) { return { id: m[0], emoji: m[1], name: m[2], cost: m[3], price: m[4], temp: tempOf(m[0], m[2]) }; }); }
+  function rows() { return store.get('demoOrderRows') || []; }
+  function soldOut() { return store.get('demoSoldOut') || []; }
+  function saveRows(r) { store.set('demoOrderRows', r); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function clean(s, n) { return String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').trim().replace(/^[=+\-@]+/, '').slice(0, n); }
+  function group(rs) {
+    var map = {}, list = [];
+    rs.forEach(function(r) {
+      var k = r.date + '#' + r.number;
+      if (!map[k]) { map[k] = { number: r.number, date: r.date, time: r.time, customer: r.customer, status: r.status, source: r.source, cancelReason: r.reason || '', total: 0, items: [] }; list.push(map[k]); }
+      map[k].items.push({ name: r.name, temp: r.temp, qty: r.qty, price: r.price, amount: r.amount, memo: r.memo });
+      map[k].total += r.amount;
+    });
+    return list;
+  }
+  function err(m) { return { ok: false, error: m }; }
+  return {
+    setHidePrice: function(pin, flag) { if (pin !== PIN) return err('직원 비밀번호가 맞지 않아요'); store.set('demoHidePrice', !!flag); return { ok: true, hidePrice: !!flag }; },
+    getMenu: function() { var so = soldOut(); return { ok: true, hidePrice: !!store.get('demoHidePrice'), menu: menu().map(function(m) { return { id: m.id, name: m.name, emoji: m.emoji, price: m.price, temp: m.temp, soldOut: so.indexOf(m.id) >= 0 }; }) }; },
+    setSoldOut: function(pin, id, flag) {
+      if (pin !== PIN) return err('직원 비밀번호가 맞지 않아요');
+      var l = soldOut().filter(function(x) { return x !== id; }); if (flag) l.push(id); store.set('demoSoldOut', l); return { ok: true, soldOut: l };
+    },
+    clearSoldOut: function(pin) { if (pin !== PIN) return err('직원 비밀번호가 맞지 않아요'); store.set('demoSoldOut', []); return { ok: true, soldOut: [] }; },
+    placeOrder: function(o) {
+      if (!o || !o.items || !o.items.length) return err('담은 음료가 없어요');
+      if (o.source === '직원' && o.pin !== PIN) return err('직원 비밀번호가 맞지 않아요');
+      var byId = {}; menu().forEach(function(m) { byId[m.id] = m; });
+      var so = soldOut(), sIds = [], sNames = [];
+      o.items.forEach(function(it) { if (so.indexOf(it.id) >= 0 && byId[it.id]) { sIds.push(it.id); sNames.push(byId[it.id].name); } });
+      if (sIds.length) return { ok: false, error: '죄송해요. ' + eunNeun(sNames.join(', ')) + ' 지금 품절이에요. 장바구니에서 빼 주세요.', soldOutIds: sIds };
+      var all = rows(), t = today(), max = 0;
+      all.forEach(function(r) { if (r.date === t && r.number > max) max = r.number; });
+      var d = new Date(), time = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      var token = Math.random().toString(36).slice(2, 12), num = max + 1;
+      for (var i = 0; i < o.items.length; i++) {
+        var m = byId[o.items[i].id], q = Math.floor(o.items[i].qty);
+        if (!m) return err('지금 팔지 않는 음료가 있어요');
+        if (!(q >= 1 && q <= 10)) return err('한 음료는 1잔부터 10잔까지 주문할 수 있어요');
+        all.push({ number: num, date: t, time: time, customer: clean(o.customer, 20), name: m.name, temp: m.temp, qty: q, price: m.price, amount: q * m.price, cost: m.cost, memo: clean(o.items[i].memo, 40), status: '접수', source: o.source === '직원' ? '직원' : '손님', token: token });
+      }
+      saveRows(all);
+      return { ok: true, number: num, token: token, date: t };
+    },
+    getMyOrders: function(list) {
+      var all = rows(), out = [];
+      (list || []).forEach(function(q) {
+        var g = group(all.filter(function(r) { return r.date === q.date && r.number === q.number && r.token === q.token; }));
+        if (g.length) out.push(g[0]);
+      });
+      return { ok: true, orders: out };
+    },
+    cancelMyOrder: function(date, number, token) {
+      var all = rows(), mine = all.filter(function(r) { return r.date === date && r.number === number && r.token === token; });
+      if (!mine.length) return err('주문을 찾을 수 없어요');
+      if (mine[0].status !== '접수') return err('이미 만들기 시작해서 취소할 수 없어요. 직원에게 말해 주세요.');
+      mine.forEach(function(r) { r.status = '취소'; r.reason = '손님이 직접 취소했어요'; }); saveRows(all); return { ok: true };
+    },
+    staffLogin: function(pin) { return { ok: pin === PIN }; },
+    getOrders: function(pin) {
+      if (pin !== PIN) return err('직원 비밀번호가 맞지 않아요');
+      var t = today(); return { ok: true, date: t, orders: group(rows().filter(function(r) { return r.date === t; })) };
+    },
+    setStatus: function(pin, number, status, reason) {
+      if (pin !== PIN) return err('직원 비밀번호가 맞지 않아요');
+      reason = clean(reason, 60);
+      if (status === '취소' && !reason) return err('취소 이유를 골라 주거나 적어 주세요');
+      var all = rows(), t = today(), mine = all.filter(function(r) { return r.date === t && r.number === number; });
+      if (!mine.length) return err('주문을 찾을 수 없어요');
+      if ((NEXT[mine[0].status] || []).indexOf(status) < 0) return err(status === '취소' ? '만들기 시작한 주문은 앱에서 취소할 수 없어요. 종이에 적어 주세요.' : '지금은 바꿀 수 없어요. 새로고침해 주세요.');
+      mine.forEach(function(r) { r.status = status; if (status === '취소') r.reason = reason; }); saveRows(all); return { ok: true };
+    },
+    getBoard: function() {
+      var t = today(), map = {}, list = [];
+      rows().filter(function(r) { return r.date === t; }).forEach(function(r) { if (!map[r.number]) { map[r.number] = 1; list.push({ number: r.number, status: r.status }); } });
+      return { ok: true, date: t, orders: list.filter(function(o) { return o.status === '접수' || o.status === '만드는 중' || o.status === '완성'; }) };
+    },
+    getBoardUrl: function() { return { ok: true, url: location.href.split('?')[0].split('#')[0] + '?view=board' }; },
+    getSales: function(pin, date) {
+      if (pin !== PIN) return err('직원 비밀번호가 맞지 않아요');
+      var all = rows(), dates = [];
+      all.forEach(function(r) { if (dates.indexOf(r.date) < 0) dates.push(r.date); });
+      dates.sort().reverse();
+      var d = date || today(), rs = all.filter(function(r) { return r.date === d; });
+      var s = { revenue: 0, profit: 0, cups: 0, orders: 0, pendingAmount: 0, pendingOrders: 0, cancelledOrders: 0, byDrink: [], byHour: [] };
+      var dm = {}, hm = {}, seen = {};
+      rs.forEach(function(r) {
+        var first = !seen[r.number]; seen[r.number] = true;
+        if (r.status === '취소') { if (first) s.cancelledOrders++; return; }
+        if (r.status !== '전달 완료') { s.pendingAmount += r.amount; if (first) s.pendingOrders++; return; }
+        if (first) s.orders++;
+        s.revenue += r.amount; s.profit += (r.price - r.cost) * r.qty; s.cups += r.qty;
+        if (!dm[r.name]) { dm[r.name] = { name: r.name, qty: 0, amount: 0 }; s.byDrink.push(dm[r.name]); }
+        dm[r.name].qty += r.qty; dm[r.name].amount += r.amount;
+        var h = Number(r.time.slice(0, 2));
+        if (!hm[h]) hm[h] = { hour: h, amount: 0, cups: 0 };
+        hm[h].amount += r.amount; hm[h].cups += r.qty;
+      });
+      s.byDrink.sort(function(a, b) { return b.qty - a.qty || b.amount - a.amount; });
+      var hs = Object.keys(hm).map(Number);
+      if (hs.length) for (var h = Math.min.apply(null, hs); h <= Math.max.apply(null, hs); h++) s.byHour.push(hm[h] || { hour: h, amount: 0, cups: 0 });
+      return { ok: true, date: d, dates: dates, summary: s };
+    }
+  };
+})();
+
+// ===== 시작 =====
+render();
+loadMenu();   // 가격 가리기 설정을 처음 화면부터 반영해요
+// 주소 끝에 ?view=board 를 붙여 열면 바로 호출 화면 시작 페이지가 나와요 (전자칠판용)
+(function() {
+  var openBoard = function() { state.screen = 'boardStart'; render(); ACTIONS.openBoardStart(); };
+  try {
+    if (IS_GAS && google.script.url) google.script.url.getLocation(function(loc) { if (loc && loc.parameter && loc.parameter.view === 'board') openBoard(); });
+    else if (/[?&]view=board/.test(location.search)) openBoard();
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
