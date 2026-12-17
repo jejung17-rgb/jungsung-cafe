@@ -715,8 +715,8 @@ function renderCart() {
     (state.sendError ? '<div class="error-box">⚠️ ' + esc(state.sendError) + '</div>' : '') +
     '<div class="card"><div class="card-title">장바구니</div>' + lines +
       '<div class="total"><span>합계</span><span class="total-num">' + cartCount() + '잔' + (showPay() ? ' · ' + won(cartTotal()) : '') + '</span></div></div>' +
-    '<div class="card"><div class="card-title">🙋 ' + '이름 (선택)' + '</div>' +
-      '<input class="text-input" id="customerName" maxlength="20" placeholder="예: 김정성" value="' + esc(state.customerName) + '" />' +
+    '<div class="card"><div class="card-title">🙋 ' + '이름 또는 별명 (선택)' + '</div>' +
+      '<input class="text-input" id="customerName" maxlength="20" placeholder="예: 김정성, 커피요정" value="' + esc(state.customerName) + '" />' +
       '<div style="font-size:15px;color:#6b7280;margin-top:8px">비워 두면 주문번호로 안내합니다</div></div>' +
     (showPay() ? '<div class="notice">💵 음료를 받을 때 카운터에서 <u>현금</u>으로 결제합니다</div>' : '') +
     (state.staffOrdering ? '' : IS_MOBILE ? '<div class="order-warn">📵 주문 후 화면을 켜 두세요. 화면이 꺼지면 알림이 오지 않습니다.</div>'
