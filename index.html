@@ -300,10 +300,10 @@ function memoChips(opt) {
   return list;
 }
 var STEPS = [
-  { status: '접수', emoji: '📝', label: '주문 접수' },
-  { status: '만드는 중', emoji: '☕', label: '만드는 중' },
-  { status: '완성', emoji: '🔔', label: '완성!' },
-  { status: '전달 완료', emoji: '😊', label: '받아 감' }
+  { status: '접수', emoji: '📝', label: '접수' },
+  { status: '만드는 중', emoji: '☕', label: '제조 중' },
+  { status: '완성', emoji: '🔔', label: '준비 완료' },
+  { status: '전달 완료', emoji: '✔', label: '전달 완료' }
 ];
 
 // ===== 저장소 (이 기기) =====
@@ -557,14 +557,14 @@ function loadOrders(manual) {
     if (!r || !r.ok) { showToast((r && r.error) || '주문을 불러오지 못했어요'); return; }
     var max = 0;
     r.orders.forEach(function(o) { if (o.number > max) max = o.number; });
-    if (state.ordersLoaded && max > state.maxSeen) { beep(2); showToast('🔔 새 주문이 들어왔어요!'); }
+    if (state.ordersLoaded && max > state.maxSeen) { beep(2); showToast('🔔 새 주문'); }
     state.maxSeen = Math.max(state.maxSeen, max);
     state.orders = r.orders; state.ordersLoaded = true;
     state.updatedAt = new Date();
     render();
     if (manual) {
       var waiting = r.orders.filter(function(o) { return o.status === '접수' || o.status === '만드는 중' || o.status === '완성'; }).length;
-      showToast('✅ 새로 불러왔어요 · 진행 중 주문 ' + waiting + '건');
+      showToast('✅ 새로고침 완료 · 진행 중 ' + waiting + '건');
     }
   }).catch(function() {
     state.busy.orders = false;
@@ -614,7 +614,7 @@ function renderHome() {
       (hasMine ? '<button class="big-btn btn-purple" data-a="goMyOrders"><span class="emoji">📋</span><span>내 주문 보기</span></button>' : '') +
       (IS_WEB ? '' : '<button class="big-btn btn-green" data-a="goStaff"><span class="emoji">🧑‍🎓</span><span>직원 화면</span><span>🔒</span></button>') +
     '</div>' +
-    (showPay() ? '<p class="home-note">💵 계산은 카운터에서 <b>현금</b>으로 해요</p>' : '') +
+    (showPay() ? '<p class="home-note">💵 결제는 카운터에서 <b>현금</b>으로 합니다</p>' : '') +
   '</div>';
 }
 
@@ -626,7 +626,7 @@ function renderMenu() {
   var body;
   if (state.menuError) body = '<div class="error-box">⚠️ ' + esc(state.menuError) + '</div><div style="text-align:center"><button class="btn-sub" data-a="reloadMenu">🔄 다시 불러오기</button></div>';
   else if (!state.menuLoaded) body = '<div class="loading">☕ 메뉴를 불러오는 중...</div>';
-  else if (!state.menu.length) body = '<div class="empty">📭 아직 판매할 메뉴가 없어요.<br>선생님이 원가계산기에서 메뉴를 스프레드시트로 보내 주세요.</div>';
+  else if (!state.menu.length) body = '<div class="empty">판매 중인 메뉴가 없습니다</div>';
   else {
     var tabs = '<div class="tabs">';
     CATEGORIES.forEach(function(c) {
@@ -659,52 +659,52 @@ function renderMenu() {
       '<button class="cart-go" data-a="goCart">주문 확인 →</button>' +
     '</div></div>';
   }
-  return '<div class="wrap">' + topbar(state.staffOrdering ? 'backToStaff' : 'goHome', state.staffOrdering ? '🧑‍🎓 주문 받기' : '🥤 음료 고르기') + body + '</div>' + bar;
+  return '<div class="wrap">' + topbar(state.staffOrdering ? 'backToStaff' : 'goHome', state.staffOrdering ? '🧑‍🎓 주문 받기' : '메뉴') + body + '</div>' + bar;
 }
 
 function renderSheet() {
   var sh = state.sheet, g = sh.group, d = sh.opt;
   var chips = '';
-  memoChips(d).forEach(function(c) {
+  memoChips(d || { id: g.options[0].id, temp: '-' }).forEach(function(c) {
     chips += '<button class="chip' + (sh.chips.indexOf(c) >= 0 ? ' on' : '') + '" data-a="toggleChip" data-v="' + esc(c) + '">' + esc(c) + '</button>';
   });
   return '<div class="overlay" data-a="closeSheet"><div class="sheet" data-stop="1">' +
     '<div class="sheet-head"><div class="sheet-emoji">' + esc(g.emoji) + '</div>' + (g.options.length === 1 ? tempBadge(g.options[0].temp) : '') +
       '<div class="sheet-name">' + esc(g.name) + '</div>' + (showPay() ? '<div class="sheet-price">' + (d ? won(d.price) : groupPrice(g)) + '</div>' : '') + '</div>' +
     (g.options.length > 1 ? renderTempPicker(sh) : '') +
-    '<div class="label">몇 잔 드릴까요?</div>' +
+    '<div class="label">수량</div>' +
     '<div class="qty"><button class="qty-btn" data-a="sheetQty" data-v="-1">−</button><div class="qty-num">' + sh.qty + '</div><button class="qty-btn" data-a="sheetQty" data-v="1">+</button></div>' +
-    '<div class="label">📝 메모 (골라도 되고, 안 골라도 돼요)</div>' +
+    '<div class="label">요청사항 (선택)</div>' +
     '<div class="chips">' + chips + '</div>' +
-    '<input class="text-input" id="memoText" maxlength="30" placeholder="직접 적기 (예: 시럽 빼 주세요)" value="' + esc(sh.text) + '" />' +
+    '<input class="text-input" id="memoText" maxlength="30" placeholder="직접 입력" value="' + esc(sh.text) + '" />' +
     '<div class="sheet-btns"><button class="btn-sub" data-a="closeSheet">닫기</button>' +
       (d ? '<button class="btn-main" data-a="addToCart">🛒 담기' + (showPay() ? ' · ' + won(d.price * sh.qty) : '') + '</button>'
-         : '<button class="btn-main" disabled>HOT / ICE 먼저 골라요</button>') + '</div>' +
+         : '<button class="btn-main" disabled>온도를 선택하세요</button>') + '</div>' +
   '</div></div>';
 }
 
 function renderTempPicker(sh) {
-  var html = '<div class="label">🌡️ 따뜻하게? 차갑게?</div><div class="temp-opts">';
+  var html = '<div class="label">온도 선택</div><div class="temp-opts">';
   sh.group.options.forEach(function(o, i) {
     var on = sh.opt && sh.opt.id === o.id;
-    var word = o.temp === 'HOT' ? '따뜻하게' : o.temp === 'ICE' ? '차갑게' : '';
+    var word = '';
     html += '<button class="temp-opt ' + esc(o.temp) + (on ? ' on' : '') + '" data-a="pickTemp" data-i="' + i + '"' + (o.soldOut ? ' disabled' : '') + '>' +
       tempLabel(o.temp) + '<small>' + (o.soldOut ? '품절이에요' : showPay() ? word + (word ? ' · ' : '') + won(o.price) : word) + '</small></button>';
   });
   html += '</div>';
-  if (!sh.opt) html += '<div class="temp-ask">먼저 HOT 또는 ICE를 눌러 주세요</div>';
+  if (!sh.opt) html += '<div class="temp-ask">온도를 선택하세요</div>';
   return html;
 }
 
 function renderCart() {
   if (!state.cart.length) {
-    return '<div class="wrap">' + topbar('goMenu', '🧾 주문 확인') + '<div class="empty">🛒 담은 음료가 없어요</div>' +
-      '<div style="text-align:center"><button class="btn-main" style="max-width:360px;width:100%" data-a="goMenu">🥤 음료 고르러 가기</button></div></div>';
+    return '<div class="wrap">' + topbar('goMenu', '🧾 주문 확인') + '<div class="empty">장바구니가 비어 있습니다</div>' +
+      '<div style="text-align:center"><button class="btn-main" style="max-width:360px;width:100%" data-a="goMenu">메뉴 보기</button></div></div>';
   }
   var lines = '';
   state.cart.forEach(function(c, i) {
     lines += '<div class="line' + (c.soldOut ? ' soldout' : '') + '"><div class="line-emoji">' + esc(c.emoji) + '</div>' +
-      '<div class="line-main"><div class="line-name">' + esc(c.name) + (c.soldOut ? '<span class="soldout-tag">품절 · 빼 주세요</span>' : '') + '</div>' +
+      '<div class="line-main"><div class="line-name">' + esc(c.name) + (c.soldOut ? '<span class="soldout-tag">품절 · 삭제하세요</span>' : '') + '</div>' +
         (c.memo ? '<div class="line-memo">📝 ' + esc(c.memo) + '</div>' : '') +
         '<div class="mini-qty" style="margin-top:6px"><button class="mini-btn" data-a="cartQty" data-i="' + i + '" data-v="-1">−</button><b style="font-size:20px;min-width:44px;text-align:center">' + c.qty + '잔</b><button class="mini-btn" data-a="cartQty" data-i="' + i + '" data-v="1">+</button>' +
         '<button class="del-btn" data-a="cartDel" data-i="' + i + '" aria-label="빼기">🗑️</button></div>' +
@@ -713,16 +713,16 @@ function renderCart() {
   });
   return '<div class="wrap">' + topbar('goMenu', '🧾 주문 확인') +
     (state.sendError ? '<div class="error-box">⚠️ ' + esc(state.sendError) + '</div>' : '') +
-    '<div class="card"><div class="card-title">담은 음료</div>' + lines +
+    '<div class="card"><div class="card-title">장바구니</div>' + lines +
       '<div class="total"><span>합계</span><span class="total-num">' + cartCount() + '잔' + (showPay() ? ' · ' + won(cartTotal()) : '') + '</span></div></div>' +
-    '<div class="card"><div class="card-title">🙋 ' + (state.staffOrdering ? '손님 이름이나 별명' : '이름이나 별명을 알려 주세요') + '</div>' +
-      '<input class="text-input" id="customerName" maxlength="20" placeholder="예: 김정성, 3반 친구 (안 적어도 돼요)" value="' + esc(state.customerName) + '" />' +
-      '<div style="font-size:15px;color:#6b7280;margin-top:8px">안 적으면 대기번호로만 불러 드려요</div></div>' +
-    (showPay() ? '<div class="notice">💵 계산은 음료를 받을 때 카운터에서 <u>현금</u>으로 해요</div>' : '') +
-    (state.staffOrdering ? '' : IS_MOBILE ? '<div class="order-warn">📵 주문한 뒤에는 휴대폰 화면을 켜 두세요.<br>화면이 꺼지면 "완성!" 알림이 오지 않아요.</div>'
-                                           : '<div class="order-warn">💻 주문한 뒤 이 탭은 닫지 마세요.<br>다른 창을 보고 있어도 소리로 알려 드려요.</div>') +
-    '<div class="sheet-btns"><button class="btn-sub" data-a="goMenu">← 더 고르기</button>' +
-      '<button class="btn-main" data-a="sendOrder"' + (state.sending ? ' disabled' : '') + '>' + (state.sending ? '⏳ 보내는 중...' : '✅ 주문하기') + '</button></div>' +
+    '<div class="card"><div class="card-title">🙋 ' + '이름 (선택)' + '</div>' +
+      '<input class="text-input" id="customerName" maxlength="20" placeholder="예: 김정성" value="' + esc(state.customerName) + '" />' +
+      '<div style="font-size:15px;color:#6b7280;margin-top:8px">비워 두면 주문번호로 안내합니다</div></div>' +
+    (showPay() ? '<div class="notice">💵 음료를 받을 때 카운터에서 <u>현금</u>으로 결제합니다</div>' : '') +
+    (state.staffOrdering ? '' : IS_MOBILE ? '<div class="order-warn">📵 주문 후 화면을 켜 두세요. 화면이 꺼지면 알림이 오지 않습니다.</div>'
+                                           : '<div class="order-warn">💻 주문 후 이 탭을 닫지 마세요. 다른 창에서도 소리로 알려 드립니다.</div>') +
+    '<div class="sheet-btns"><button class="btn-sub" data-a="goMenu">← 메뉴 추가</button>' +
+      '<button class="btn-main" data-a="sendOrder"' + (state.sending ? ' disabled' : '') + '>' + (state.sending ? '⏳ 주문 중...' : '✅ 주문하기') + '</button></div>' +
   '</div>';
 }
 
@@ -749,10 +749,10 @@ function stepsHtml(status) {
 
 // 손님에게 보내는 알림
 var ALERTS = {
-  '만드는 중': { kind: 'make', emoji: '☕', title: '음료를 만들기 시작했어요', body: '조금만 기다려 주세요!' },
-  '완성': { kind: 'ready', emoji: '🔔', title: '음료가 완성됐어요!', body: '카운터로 와서 받아 가세요.' },
-  '취소': { kind: 'cancel', emoji: '✖️', title: '주문이 취소됐어요', body: '' },
-  '전달 완료': { kind: 'done', emoji: '😊', title: '맛있게 드세요!', body: '정성카페를 찾아 주셔서 고맙습니다.' }
+  '만드는 중': { kind: 'make', emoji: '☕', title: '제조를 시작했습니다', body: '잠시만 기다려 주세요.' },
+  '완성': { kind: 'ready', emoji: '🔔', title: '음료가 준비되었습니다', body: '카운터에서 받아 가세요.' },
+  '취소': { kind: 'cancel', emoji: '✖️', title: '주문이 취소되었습니다', body: '' },
+  '전달 완료': { kind: 'done', emoji: '✔', title: '전달 완료', body: '이용해 주셔서 감사합니다.' }
 };
 // ===== 컴퓨터(인터넷 창) 알림 =====
 var IS_MOBILE = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -764,7 +764,7 @@ function notifyPerm() {
 function askNotify() {
   try {
     if (notifyPerm() !== 'default') return;
-    var done = function(p) { state.notifyPerm = p; render(); if (p === 'granted') showToast('💻 컴퓨터 알림을 켰어요'); };
+    var done = function(p) { state.notifyPerm = p; render(); if (p === 'granted') showToast('💻 윈도우 알림을 켰습니다'); };
     var r = Notification.requestPermission(done);
     if (r && r.then) r.then(done).catch(function() { done(notifyPerm()); });
   } catch (e) { state.notifyPerm = 'unsupported'; }
@@ -795,9 +795,9 @@ function notifyStatus(o) {
   if (document.hidden && o.status !== '전달 완료') flashTitle('🔔 ' + o.number + '번 ' + a.title);
   // 다른 창·탭을 보고 있을 때는 컴퓨터 알림 창도 띄워요 (허락했을 때만)
   if (document.hidden && o.status !== '전달 완료') {
-    sysNotify('☕ 정성카페 ' + o.number + '번 · ' + a.title, o.status === '취소' ? '이유: ' + (o.cancelReason || '카운터에 물어봐 주세요') : a.body, o.status !== '만드는 중');
+    sysNotify('☕ 정성카페 ' + o.number + '번 · ' + a.title, o.status === '취소' ? '이유: ' + (o.cancelReason || '카운터에 문의하세요') : a.body, o.status !== '만드는 중');
   }
-  if (o.status === '전달 완료') { showToast('😊 ' + o.number + '번 · 맛있게 드세요!'); return; }
+  if (o.status === '전달 완료') { showToast(o.number + '번 · 전달 완료'); return; }
   // 같은 주문의 예전 알림창은 빼고, 가장 새 소식만 보여 줘요
   state.alerts = state.alerts.filter(function(x) { return x.number !== o.number; });
   state.alerts.push({ number: o.number, status: o.status, reason: o.cancelReason || '', id: Date.now() + Math.random() });
@@ -825,10 +825,10 @@ function renderAlert() {
     '<div class="alert-num">' + al.number + '번 주문</div>' +
     '<div class="alert-title">' + a.title + '</div>' +
     (al.status === '취소'
-      ? '<div class="alert-reason">이유: ' + esc(al.reason || '직원에게 물어봐 주세요') + '</div><div class="alert-body">궁금한 점은 카운터에 물어봐 주세요.</div>'
+      ? '<div class="alert-reason">이유: ' + esc(al.reason || '카운터에 문의하세요') + '</div><div class="alert-body">자세한 내용은 카운터에 문의하세요.</div>'
       : '<div class="alert-body">' + a.body + '</div>') +
-    '<button class="btn-main" style="width:100%" data-a="closeAlert">확인했어요</button>' +
-    (al.closeAt ? '<div style="margin-top:10px;font-size:15px;color:#6b7280">' + left + '초 뒤에 저절로 닫혀요</div>' : '') +
+    '<button class="btn-main" style="width:100%" data-a="closeAlert">확인</button>' +
+    (al.closeAt ? '<div style="margin-top:10px;font-size:15px;color:#6b7280">' + left + '초 후 자동으로 닫힙니다</div>' : '') +
   '</div></div>';
 }
 function cancelReasonHtml(o) {
@@ -837,11 +837,11 @@ function cancelReasonHtml(o) {
 
 function statusMessage(status) {
   return {
-    '접수': '📝 주문이 들어갔어요. 조금만 기다려 주세요!',
-    '만드는 중': '☕ 지금 음료를 만들고 있어요',
-    '완성': '🔔 완성! 카운터로 받으러 오세요',
-    '전달 완료': '😊 맛있게 드세요. 고맙습니다!',
-    '취소': '✖ 취소된 주문이에요'
+    '접수': '📝 주문이 접수되었습니다',
+    '만드는 중': '☕ 음료를 만들고 있습니다',
+    '완성': '🔔 음료가 준비되었습니다. 카운터에서 받아 가세요',
+    '전달 완료': '✔ 전달 완료. 이용해 주셔서 감사합니다',
+    '취소': '✖ 취소된 주문입니다'
   }[status] || '';
 }
 
@@ -852,35 +852,35 @@ function renderDone() {
   var body = '<div class="num-box' + (state.justReady === (c && key(c)) ? ' ready-flash' : '') + '">' +
     '<div class="num-label">대기번호</div><div class="num-big">' + (c ? c.number : '-') + '번</div>' +
     (o && o.customer ? '<div class="num-who">' + esc(o.customer) + ' 님</div>' : '') +
-    (o ? stepsHtml(o.status) + '<div class="status-msg">' + statusMessage(o.status) + '</div>' + cancelReasonHtml(o) : '<div class="status-msg">📝 주문이 들어갔어요!</div>') +
+    (o ? stepsHtml(o.status) + '<div class="status-msg">' + statusMessage(o.status) + '</div>' + cancelReasonHtml(o) : '<div class="status-msg">📝 주문이 접수되었습니다</div>') +
   '</div>';
   if (!staffBack && (!o || (o.status !== '취소' && o.status !== '전달 완료'))) {
     if (IS_MOBILE) {
       body += '<div class="screen-warn">' +
         '<div class="sw-icon">📵</div>' +
-        '<div class="sw-title">휴대폰 화면을 끄지 마세요!</div>' +
-        '<div class="sw-body">화면이 꺼지거나 다른 앱을 열면 <b>소리·진동·알림창이 오지 않아요.</b><br>음료를 받을 때까지 <b>이 화면을 켜 두고</b>, 무음 모드는 꺼 주세요.' +
-          (IS_IOS ? '<br>📱 아이폰은 <b>진동이 되지 않아요.</b> 소리와 알림창으로 알려 드려요. 아래 버튼으로 소리가 나는지 먼저 확인해 주세요.' : '') + '</div>' +
-        (state.wakeOn ? '<div class="wake-on">🔆 주문이 끝날 때까지 화면이 저절로 꺼지지 않게 해 두었어요</div>' : '') +
-        '<div class="sw-row"><button data-a="testSound">🔔 알림 소리 들어 보기</button></div>' +
+        '<div class="sw-title">화면을 켜 두세요</div>' +
+        '<div class="sw-body">화면이 꺼지거나 다른 앱을 열면 <b>알림이 오지 않습니다.</b> 무음 모드도 꺼 주세요.' +
+          (IS_IOS ? '<br>아이폰은 진동 없이 소리와 알림창으로 안내합니다.' : '') + '</div>' +
+        (state.wakeOn ? '<div class="wake-on">🔆 화면 꺼짐 방지 켜짐</div>' : '') +
+        '<div class="sw-row"><button data-a="testSound">🔔 알림음 확인</button></div>' +
       '</div>';
     } else {
       var perm = notifyPerm();
       body += '<div class="screen-warn">' +
         '<div class="sw-icon">💻</div>' +
-        '<div class="sw-title">이 탭은 닫지 마세요!</div>' +
-        '<div class="sw-body">다른 창이나 탭에서 일하고 있어도, 음료 상태가 바뀌면 <b>소리</b>로 알려 줘요.<br>컴퓨터 <b>스피커 소리를 켜 두세요.</b> 탭을 닫으면 알림이 오지 않아요.</div>' +
-        (perm === 'granted' ? '<div class="wake-on">💻 컴퓨터 알림 창도 켜져 있어요</div>' : '') +
-        '<div class="sw-row"><button data-a="testSound">🔔 알림 소리 들어 보기</button>' +
-          (perm === 'default' ? '<button data-a="askNotify">💻 컴퓨터 알림 창 켜기</button>' : '') + '</div>' +
-        (perm === 'denied' || perm === 'unsupported' ? '<div style="font-size:14px;margin-top:8px;color:#92400e">이 화면에서는 컴퓨터 알림 창을 띄울 수 없어서 소리로 알려 드려요.</div>' : '') +
+        '<div class="sw-title">이 탭을 닫지 마세요</div>' +
+        '<div class="sw-body">다른 창에서 작업해도 상태가 바뀌면 <b>소리</b>로 알려 드립니다. 스피커를 켜 두세요.</div>' +
+        (perm === 'granted' ? '<div class="wake-on">💻 윈도우 알림 켜짐</div>' : '') +
+        '<div class="sw-row"><button data-a="testSound">🔔 알림음 확인</button>' +
+          (perm === 'default' ? '<button data-a="askNotify">💻 윈도우 알림 켜기</button>' : '') + '</div>' +
+        (perm === 'denied' || perm === 'unsupported' ? '<div style="font-size:14px;margin-top:8px;color:#92400e">이 화면에서는 윈도우 알림을 쓸 수 없어 소리로 안내합니다.</div>' : '') +
       '</div>';
     }
   }
   if (o) {
     body += '<div class="card"><div class="card-title">🧾 주문 내역</div>' + orderLines(o) + '</div>';
-    if (o.status !== '취소' && o.status !== '전달 완료' && showPay()) body += '<div class="notice">💵 음료를 받을 때 카운터에서 <u>' + won(o.total) + '</u>을 현금으로 내 주세요</div>';
-    if (o.status === '접수' && !staffBack) body += '<div style="text-align:center;margin-bottom:16px"><button class="btn-danger" data-a="askCancel" data-k="' + esc(key(c)) + '">✖ 주문 취소하기</button><div style="font-size:15px;color:#6b7280;margin-top:6px">만들기 시작하면 취소할 수 없어요</div></div>';
+    if (o.status !== '취소' && o.status !== '전달 완료' && showPay()) body += '<div class="notice">💵 결제 금액 <u>' + won(o.total) + '</u> · 음료를 받을 때 카운터에서 현금으로 결제</div>';
+    if (o.status === '접수' && !staffBack) body += '<div style="text-align:center;margin-bottom:16px"><button class="btn-danger" data-a="askCancel" data-k="' + esc(key(c)) + '">✖ 주문 취소하기</button><div style="font-size:15px;color:#6b7280;margin-top:6px">제조가 시작되면 취소할 수 없습니다</div></div>';
   }
   body += '<div class="sheet-btns">' +
     (staffBack ? '<button class="btn-main" data-a="backToStaff">🧑‍🎓 직원 화면으로</button>'
@@ -892,7 +892,7 @@ function renderDone() {
 function renderMyOrders() {
   var list = state.myOrders.slice().reverse();
   var body = '';
-  if (!list.length) body = '<div class="empty">📭 이 기기에서 한 주문이 없어요</div>';
+  if (!list.length) body = '<div class="empty">주문 내역이 없습니다</div>';
   list.forEach(function(m) {
     var o = state.myOrderData[key(m)];
     body += '<div class="card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">' +
@@ -910,16 +910,16 @@ function renderLogin() {
   var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function(n) { return '<button class="key" data-a="pinAdd" data-v="' + n + '">' + n + '</button>'; }).join('');
   return '<div class="wrap">' + demoNote() + topbar('goHome', '🔐 직원 확인') +
     '<div class="login-card"><div style="text-align:center;font-size:56px">🧑‍🎓</div>' +
-      '<div style="text-align:center;font-size:20px;font-weight:bold;color:#065f46">직원 비밀번호를 눌러 주세요</div>' +
+      '<div style="text-align:center;font-size:20px;font-weight:bold;color:#065f46">비밀번호를 입력하세요</div>' +
       '<div class="pw-display' + (state.pinError ? ' error' : '') + '">' + dots + '</div>' +
-      (state.pinError ? '<div style="text-align:center;color:#dc2626;font-weight:bold;margin-bottom:10px">⚠️ 비밀번호가 틀려요</div>' : '') +
+      (state.pinError ? '<div style="text-align:center;color:#dc2626;font-weight:bold;margin-bottom:10px">⚠️ 비밀번호가 틀렸습니다</div>' : '') +
       '<div class="keypad">' + keys + '<button class="key" data-a="pinBack">←</button><button class="key" data-a="pinAdd" data-v="0">0</button><button class="key key-ok" data-a="pinTry">✓</button></div>' +
     '</div></div>';
 }
 
 // 파일로 직접 열었을 때(스프레드시트에 연결 안 됨)는 직원 화면에만 작게 알려 줘요. 손님 화면에는 보이지 않아요.
 function demoNote() {
-  return IS_GAS ? '' : '<div class="demo-note">🧪 파일로 열어서 이 기기 안에서만 연습하는 중이에요 (스프레드시트에 저장되지 않아요)</div>';
+  return IS_GAS ? '' : '<div class="demo-note">🧪 연습 모드 (스프레드시트에 저장되지 않음)</div>';
 }
 function renderStaff() {
   var tabs = '<div class="staff-tabs">' +
@@ -942,9 +942,9 @@ function renderOrders() {
     '<button class="filter' + (state.filter === 'active' ? ' active' : '') + '" data-a="setFilter" data-v="active">🔥 진행 중 (' + active.length + ')</button>' +
     '<button class="filter' + (state.filter === 'finished' ? ' active' : '') + '" data-a="setFilter" data-v="finished">✔ 끝난 주문 (' + finished.length + ')</button>' +
     '<button class="refresh-btn" data-a="refreshOrders"' + (state.refreshing ? ' disabled' : '') + '>' + (state.refreshing ? '⏳ 불러오는 중...' : '🔄 새로고침') + '</button>' +
-    '<span class="updated">' + (state.updatedAt ? '⏱ 마지막 확인 ' + pad(state.updatedAt.getHours()) + ':' + pad(state.updatedAt.getMinutes()) + ':' + pad(state.updatedAt.getSeconds()) + '<br>' + (POLL_MS / 1000) + '초마다 자동으로 확인해요' : '') + '</span>' +
+    '<span class="updated">' + (state.updatedAt ? '⏱ 마지막 확인 ' + pad(state.updatedAt.getHours()) + ':' + pad(state.updatedAt.getMinutes()) + ':' + pad(state.updatedAt.getSeconds()) + '<br>' + (POLL_MS / 1000) + '초마다 자동 확인' : '') + '</span>' +
   '</div>';
-  if (!list.length) return head + '<div class="empty">' + (state.filter === 'active' ? '☕ 기다리는 주문이 없어요' : '아직 끝난 주문이 없어요') + '</div>';
+  if (!list.length) return head + '<div class="empty">' + (state.filter === 'active' ? '대기 중인 주문이 없습니다' : '완료된 주문이 없습니다') + '</div>';
   var cards = '';
   list.forEach(function(o) {
     var items = '';
@@ -956,7 +956,7 @@ function renderOrders() {
     var acts = '';
     if (o.status === '접수') acts = btnAct('act-cancel', o.number, '취소', '✖ 취소', busy) + btnAct('act-make', o.number, '만드는 중', '☕ 만들기 시작', busy);
     else if (o.status === '만드는 중') acts = btnAct('act-done', o.number, '완성', '🔔 완성', busy);
-    else if (o.status === '완성') acts = btnAct('act-undo', o.number, '만드는 중', '↩ 되돌리기', busy) + btnAct('act-give', o.number, '전달 완료', showPay() ? '💵 돈 받고 전달' : '😊 전달하기', busy);
+    else if (o.status === '완성') acts = btnAct('act-undo', o.number, '만드는 중', '↩ 되돌리기', busy) + btnAct('act-give', o.number, '전달 완료', showPay() ? '💵 결제·전달' : '✔ 전달 완료', busy);
     else if (o.status === '전달 완료') acts = btnAct('act-undo', o.number, '완성', '↩ 되돌리기', busy);
     cards += '<div class="order-card s-' + stClass(o.status) + '">' +
       '<div class="oc-head"><span class="oc-num">' + o.number + '번</span>' + statusBadge(o.status) +
@@ -973,15 +973,15 @@ function renderOrders() {
 function renderMenuAdmin() {
   if (state.menuError) return '<div class="error-box">⚠️ ' + esc(state.menuError) + '</div>';
   if (!state.menuLoaded) return '<div class="loading">🍹 메뉴를 불러오는 중...</div>';
-  if (!state.groups.length) return '<div class="empty">📭 아직 메뉴가 없어요. 원가계산기에서 메뉴를 보내 주세요.</div>';
+  if (!state.groups.length) return '<div class="empty">메뉴가 없습니다. 원가계산기에서 메뉴를 저장하세요.</div>';
   var soldCount = state.menu.filter(function(m) { return m.soldOut; }).length;
   var showing = !state.hidePrice;
   var html = '<div class="ma-summary"><div style="flex:1;min-width:220px"><b>💵 손님 화면에 가격 보이기</b><br>' +
-      (showing ? '켜져 있으면 가격, 합계, 현금 안내가 보여요.' : '<b style="color:#92400e">꺼져 있어요.</b> 손님 화면에 가격, 합계, 현금 안내가 하나도 나오지 않아요.') + '</div>' +
-      toggleHtml(showing, 'toggleHidePrice', '', state.busy.hp, '', '보여요', '가려요') + '</div>' +
+      (showing ? '손님 화면에 가격·합계·결제 안내를 표시합니다' : '<b style="color:#92400e">꺼짐</b> · 손님 화면에 가격이 표시되지 않습니다') + '</div>' +
+      toggleHtml(showing, 'toggleHidePrice', '', state.busy.hp, '', '표시', '숨김') + '</div>' +
     '<div class="ma-summary"><div style="flex:1;min-width:220px">' +
       (soldCount ? '<b style="color:#991b1b">⛔ 품절 ' + soldCount + '개</b>' : '<b style="color:#166534">✅ 모든 메뉴 판매 중</b>') +
-      '<br>스위치가 <b style="color:#166534">초록(켜짐)</b>이면 판매 중, <b style="color:#b91c1c">회색(꺼짐)</b>이면 품절이에요.</div>' +
+      '<br><b style="color:#166534">초록</b> = 판매 중 · <b style="color:#b91c1c">회색</b> = 품절</div>' +
       (soldCount ? '<button class="refresh-btn" data-a="clearSoldOut">↩ 모두 판매 중으로</button>' : '') + '</div>';
   state.groups.forEach(function(g) {
     var btns = '';
@@ -998,18 +998,18 @@ function renderMenuAdmin() {
 var BOARD_MAX = { wait: 12, ready: 8 };
 function renderBoardStart() {
   return '<div class="wrap">' + topbar(state.pin ? 'backToStaffFromBoard' : 'goHome', '📺 호출 화면') +
-    '<div class="card board-start"><div class="card-title">전자칠판·TV에 주문 현황을 크게 띄워요</div>' +
-      '<p style="font-size:17px;line-height:1.6;margin-bottom:12px">손님이 와서 <b>내 음료가 나왔는지</b> 볼 수 있어요. 왼쪽에는 준비 중인 번호, 오른쪽에는 완성된 번호가 크게 나오고, 음료가 완성되면 <b>소리와 음성</b>으로 번호를 불러 줘요.<br>' +
-      '<span style="color:#6b7280;font-size:15px">손님 이름, 음료, 가격은 나오지 않고 주문번호만 나와요.</span></p>' +
-      '<label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:bold;margin:12px 0"><input type="checkbox" id="boardVoice" ' + (state.boardVoice ? 'checked' : '') + ' style="width:24px;height:24px"> 🗣️ 완성되면 "○번 손님, 음료가 나왔어요"라고 말해 주기</label>' +
-      '<button class="btn-main" style="width:100%" data-a="startBoard">📺 이 화면에서 호출 화면 시작하기</button>' +
-      '<div style="font-size:14px;color:#6b7280;margin-top:8px">시작 버튼을 눌러야 소리가 나요. 화면을 크게 보려면 인터넷 창의 전체 화면(F11)을 써 주세요.</div>' +
+    '<div class="card board-start"><div class="card-title">전자칠판·TV용 주문 현황판</div>' +
+      '<p style="font-size:17px;line-height:1.6;margin-bottom:12px">준비 중인 번호와 완성된 번호를 크게 표시하고, 완성되면 소리와 음성으로 안내합니다.<br>' +
+      '<span style="color:#6b7280;font-size:15px">주문번호만 표시합니다 (이름·메뉴·가격 미표시)</span></p>' +
+      '<label style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:bold;margin:12px 0"><input type="checkbox" id="boardVoice" ' + (state.boardVoice ? 'checked' : '') + ' style="width:24px;height:24px"> 🗣️ 음성 안내 ("○번 손님, 음료가 준비되었습니다")</label>' +
+      '<button class="btn-main" style="width:100%" data-a="startBoard">📺 이 화면에서 시작</button>' +
+      '<div style="font-size:14px;color:#6b7280;margin-top:8px">시작을 눌러야 소리가 납니다 · 전체 화면: F11</div>' +
     '</div>' +
-    '<div class="card board-start"><div class="card-title">🔗 전자칠판·스탠바이미에서 바로 열기</div>' +
-      '<p style="font-size:16px;line-height:1.6;margin-bottom:8px">아래 주소를 전자칠판·TV의 <b>인터넷 창</b>에서 열면 비밀번호 없이 바로 호출 화면이 나와요. 하이러닝이나 메신저로 보내 열면 편해요.</p>' +
+    '<div class="card board-start"><div class="card-title">🔗 다른 기기에서 열기</div>' +
+      '<p style="font-size:16px;line-height:1.6;margin-bottom:8px">전자칠판·TV의 인터넷 창에서 아래 주소를 여세요 (비밀번호 없음)</p>' +
       (state.boardUrl ? '<input class="board-url" id="boardUrl" readonly value="' + esc(state.boardUrl) + '" />' +
         '<button class="refresh-btn" style="margin-top:10px" data-a="copyBoardUrl">📋 주소 복사하기</button>'
-        : '<div class="loading" style="padding:10px;font-size:16px">주소를 불러오는 중...</div>') +
+        : '<div class="loading" style="padding:10px;font-size:16px">불러오는 중...</div>') +
     '</div></div>';
 }
 function boardTime() {
@@ -1024,7 +1024,7 @@ function renderBoard() {
     if (!list.length) return '';
     var html = list.slice(0, max).map(function(o) {
       return '<div class="bnum' + (state.boardFresh[o.number] ? ' fresh' : '') + '">' + o.number +
-        (small ? '<small>' + (o.status === '만드는 중' ? '만드는 중' : '주문 접수') + '</small>' : '') + '</div>';
+        (small ? '<small>' + (o.status === '만드는 중' ? '제조 중' : '접수') + '</small>' : '') + '</div>';
     }).join('');
     if (list.length > max) html += '<div class="board-empty" style="align-self:center">외 ' + (list.length - max) + '건</div>';
     return html;
@@ -1036,10 +1036,10 @@ function renderBoard() {
       '<button class="board-exit" data-a="exitBoard">나가기</button></div>' +
     (state.boardError ? '<div class="board-empty" style="margin-bottom:1vh;color:#fca5a5">⚠️ ' + esc(state.boardError) + '</div>' : '') +
     '<div class="board-cols">' +
-      '<div class="board-col wait"><div class="board-head">☕ 준비 중</div><div class="board-nums">' + (nums(wait, BOARD_MAX.wait, true) || '<div class="board-empty">기다리는 주문이 없어요</div>') + '</div></div>' +
-      '<div class="board-col ready"><div class="board-head">🔔 완성! 받아 가세요</div><div class="board-nums">' + (nums(ready, BOARD_MAX.ready, false) || '<div class="board-empty" style="color:#bbf7d0">완성된 음료가 나오면 여기에 번호가 떠요</div>') + '</div></div>' +
+      '<div class="board-col wait"><div class="board-head">☕ 준비 중</div><div class="board-nums">' + (nums(wait, BOARD_MAX.wait, true) || '<div class="board-empty">대기 중인 주문 없음</div>') + '</div></div>' +
+      '<div class="board-col ready"><div class="board-head">🔔 준비 완료</div><div class="board-nums">' + (nums(ready, BOARD_MAX.ready, false) || '<div class="board-empty" style="color:#bbf7d0">준비된 음료 없음</div>') + '</div></div>' +
     '</div>' +
-    '<div class="board-foot">내 번호가 <b style="color:#86efac">초록색</b>에 나오면 카운터에서 음료를 받아 가세요</div>' +
+    '<div class="board-foot"><b style="color:#86efac">초록색</b>에 내 번호가 보이면 카운터에서 받아 가세요</div>' +
   '</div>';
 }
 function speakKo(text) {
@@ -1069,7 +1069,7 @@ function loadBoard() {
       if (newly.length) {
         playSound('ready');
         setTimeout(function() {
-          speakKo(newly.map(function(o) { return o.number + '번'; }).join(', ') + ' 손님, 음료가 나왔어요. 카운터에서 받아 가세요.');
+          speakKo(newly.map(function(o) { return o.number + '번'; }).join(', ') + ' 손님, 음료가 준비되었습니다.');
         }, 1600);
       }
     }
@@ -1091,7 +1091,7 @@ function toggleHtml(on, action, id, busy, label, onText, offText) {
     '<span class="sw-state">' + (busy ? '⏳' : on ? onText : offText) + '</span></button>';
 }
 
-var CANCEL_REASONS = ['재료가 다 떨어졌어요', '지금은 만들 수 없는 음료예요', '주문이 잘못 들어왔어요', '손님이 취소를 부탁했어요'];
+var CANCEL_REASONS = ['재료 소진', '제조 불가', '주문 오류', '손님 요청'];
 function renderCancelDlg() {
   var c = state.cancelDlg;
   var chips = CANCEL_REASONS.map(function(r) {
@@ -1101,13 +1101,13 @@ function renderCancelDlg() {
   return '<div class="overlay"><div class="sheet" data-stop="1">' +
     '<div style="text-align:center;font-size:52px">✖️</div>' +
     '<div class="sheet-name" style="text-align:center">' + c.number + '번 주문 취소</div>' +
-    '<div class="label">왜 취소하나요? (손님 화면에 보여요)</div>' +
+    '<div class="label">취소 이유 (손님에게 표시됨)</div>' +
     '<div class="chips">' + chips + '</div>' +
-    '<input class="text-input" id="reasonText" maxlength="50" placeholder="직접 적기 (예: 우유가 다 떨어졌어요)" value="' + esc(c.text) + '" />' +
+    '<input class="text-input" id="reasonText" maxlength="50" placeholder="직접 입력 (예: 우유 소진)" value="' + esc(c.text) + '" />' +
     (c.error ? '<div class="temp-ask">' + esc(c.error) + '</div>' : '') +
     '<div class="sheet-btns"><button class="btn-sub" data-a="closeCancelDlg">돌아가기</button>' +
       '<button class="btn-danger" style="flex:1" data-a="doCancel"' + (c.sending ? ' disabled' : '') + '>' + (c.sending ? '⏳ 취소하는 중...' : '✖ 취소하기') + '</button></div>' +
-    (ok ? '' : '<div style="text-align:center;color:#6b7280;font-size:15px;margin-top:8px">이유를 고르거나 적어야 취소할 수 있어요</div>') +
+    (ok ? '' : '<div style="text-align:center;color:#6b7280;font-size:15px;margin-top:8px">이유를 선택하거나 입력하세요</div>') +
   '</div></div>';
 }
 
@@ -1128,7 +1128,7 @@ function renderSales() {
     '<button class="refresh-btn" data-a="refreshSales">🔄 새로고침</button></div>';
 
   var stats = '<div class="stat-row">' +
-    stat('💰 매출', won(s.revenue), '돈을 받은 주문만 더했어요') +
+    stat('💰 매출', won(s.revenue), '전달 완료 주문 기준') +
     stat('😊 이익', won(s.profit), '매출 − 원가') +
     stat('🥤 판 음료', s.cups + '잔', '주문 ' + s.orders + '건') +
     stat('⏳ 아직 계산 전', won(s.pendingAmount), '주문 ' + s.pendingOrders + '건 · 취소 ' + s.cancelledOrders + '건') +
@@ -1212,11 +1212,11 @@ var ACTIONS = {
   },
   soldOutInfo: function(el) {
     var g = state.groups[Number(el.getAttribute('data-i'))];
-    showToast('😢 ' + eunNeun(g.name) + ' 지금 품절이에요');
+    showToast(g.name + ' · 품절');
   },
   closeAlert: function() { state.alerts.shift(); render(); scheduleAutoClose(); },
   askNotify: function() { askNotify(); },
-  testSound: function() { playSound('ready'); showToast('🔔 이 소리로 알려 줘요'); },
+  testSound: function() { playSound('ready'); showToast('🔔 알림음입니다'); },
   pickTemp: function(el) {
     var sh = state.sheet, o = sh.group.options[Number(el.getAttribute('data-i'))];
     if (o.soldOut) return;
@@ -1234,14 +1234,14 @@ var ACTIONS = {
   },
   addToCart: function() {
     var sh = state.sheet, d = sh.opt;
-    if (!d) { showToast('🌡️ HOT 또는 ICE를 먼저 골라 주세요'); return; }
+    if (!d) { showToast('온도를 선택하세요'); return; }
     var memo = sh.chips.concat(sh.text.trim() ? [sh.text.trim()] : []).join(', ').slice(0, 40);
     var same = null;
     state.cart.forEach(function(c) { if (c.id === d.id && c.memo === memo) same = c; });
     if (same) same.qty = Math.min(10, same.qty + sh.qty);
     else state.cart.push({ id: d.id, name: d.name, emoji: d.emoji, temp: d.temp, price: d.price, qty: sh.qty, memo: memo });
     state.sheet = null;
-    showToast('🛒 ' + d.name + ' ' + sh.qty + '잔을 담았어요');
+    showToast('🛒 ' + d.name + ' ' + sh.qty + '잔');
   },
   goCart: function() { state.sendError = null; state.screen = 'cart'; render(); window.scrollTo(0, 0); },
   cartQty: function(el, v) {
@@ -1290,7 +1290,7 @@ var ACTIONS = {
     var m = null;
     (store.get('myOrders') || []).forEach(function(x) { if (key(x) === k) m = x; });
     if (!m) return;
-    state.confirm = { text: m.number + '번 주문을 취소할까요?', yes: '네, 취소해요', onYes: function() {
+    state.confirm = { text: m.number + '번 주문을 취소할까요?', yes: '취소하기', onYes: function() {
       api('cancelMyOrder', m.date, m.number, m.token).then(function(r) {
         if (!r || !r.ok) showToast((r && r.error) || '취소하지 못했어요');
         else {
@@ -1298,7 +1298,7 @@ var ACTIONS = {
           var saved = store.get('myOrders') || [];
           saved.forEach(function(x) { if (key(x) === k) x.seen = '취소'; });
           store.set('myOrders', saved);
-          showToast('✖ ' + m.number + '번 주문을 취소했어요');
+          showToast(m.number + '번 주문이 취소되었습니다');
         }
         loadMyOrders();
       }).catch(function() { showToast('인터넷 연결을 확인해 주세요'); });
@@ -1343,16 +1343,16 @@ var ACTIONS = {
       if (!r || !r.ok) { showToast((r && r.error) || '바꾸지 못했어요'); return; }
       state.menu.forEach(function(x) { x.soldOut = r.soldOut.indexOf(x.id) >= 0; });
       state.groups = groupMenu(state.menu);
-      showToast(next ? '⛔ ' + m.name + ' 품절로 바꿨어요' : '✅ ' + m.name + ' 다시 판매해요');
+      showToast(next ? '⛔ ' + m.name + ' 품절 처리' : '✅ ' + m.name + ' 판매 재개');
     }).catch(function() { state.busy['so' + id] = false; showToast('인터넷 연결을 확인해 주세요'); render(); });
   },
   clearSoldOut: function() {
-    state.confirm = { text: '모든 메뉴를 다시 판매 중으로 바꿀까요?', yes: '네, 바꿔요', onYes: function() {
+    state.confirm = { text: '모든 메뉴를 판매 중으로 바꿀까요?', yes: '바꾸기', onYes: function() {
       api('clearSoldOut', state.pin).then(function(r) {
         if (!r || !r.ok) { showToast((r && r.error) || '바꾸지 못했어요'); return; }
         state.menu.forEach(function(x) { x.soldOut = false; });
         state.groups = groupMenu(state.menu);
-        showToast('✅ 모든 메뉴를 판매 중으로 바꿨어요');
+        showToast('✅ 모두 판매 중');
       }).catch(function() { showToast('인터넷 연결을 확인해 주세요'); });
     } };
     render();
@@ -1364,7 +1364,7 @@ var ACTIONS = {
       state.busy.hp = false;
       if (!r || !r.ok) { showToast((r && r.error) || '바꾸지 못했어요'); return; }
       state.hidePrice = r.hidePrice;
-      showToast(r.hidePrice ? '🙈 가격 보이기를 껐어요. 손님 화면에서 가격을 모두 가려요' : '💵 가격 보이기를 켰어요. 손님 화면에 가격이 보여요');
+      showToast(r.hidePrice ? '가격 숨김' : '가격 표시');
     }).catch(function() { state.busy.hp = false; showToast('인터넷 연결을 확인해 주세요'); render(); });
   },
   pickReason: function(el, v) { var c = state.cancelDlg; c.pick = c.pick === v ? null : v; c.error = null; render(); },
@@ -1373,12 +1373,12 @@ var ACTIONS = {
     var c = state.cancelDlg;
     if (c.sending) return;
     var reason = [c.pick, c.text.trim()].filter(function(x) { return x; }).join(' · ').slice(0, 60);
-    if (!reason) { c.error = '취소 이유를 고르거나 적어 주세요'; render(); return; }
+    if (!reason) { c.error = '취소 이유를 선택하거나 입력하세요'; render(); return; }
     c.sending = true; render();
     api('setStatus', state.pin, c.number, '취소', reason).then(function(r) {
       if (!r || !r.ok) { c.sending = false; c.error = (r && r.error) || '취소하지 못했어요'; render(); return; }
       state.cancelDlg = null;
-      showToast('✖ ' + c.number + '번 주문을 취소했어요');
+      showToast(c.number + '번 주문이 취소되었습니다');
       loadOrders();
     }).catch(function() { c.sending = false; c.error = '인터넷 연결을 확인해 주세요'; render(); });
   },
@@ -1398,7 +1398,7 @@ var ACTIONS = {
     state.board = null; state.boardFresh = {};
     state.screen = 'board'; render(); loadBoard();
   },
-  toggleBoardVoice: function() { state.boardVoice = !state.boardVoice; render(); if (state.boardVoice) speakKo('음성 안내를 켰어요'); },
+  toggleBoardVoice: function() { state.boardVoice = !state.boardVoice; render(); if (state.boardVoice) speakKo('음성 안내를 켰습니다'); },
   exitBoard: function() {
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
     try { if (boardWake) boardWake.release(); } catch (e) {}
@@ -1406,11 +1406,11 @@ var ACTIONS = {
   },
   copyBoardUrl: function() {
     var t = document.getElementById('boardUrl');
-    var done = function() { showToast('📋 주소를 복사했어요'); };
+    var done = function() { showToast('📋 주소를 복사했습니다'); };
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(state.boardUrl).then(done).catch(function() { t.select(); document.execCommand('copy'); done(); });
       else { t.select(); document.execCommand('copy'); done(); }
-    } catch (e) { showToast('주소를 길게 눌러 복사해 주세요'); }
+    } catch (e) { showToast('주소를 길게 눌러 복사하세요'); }
   },
   staffNewOrder: function() {
     state.staffOrdering = true; state.cart = []; state.customerName = '';
@@ -1474,7 +1474,7 @@ document.addEventListener('visibilitychange', function() {
   try { if (audioCtx && audioCtx.state !== 'running') audioCtx.resume(); } catch (e) {}
   pollNow();
   keepScreenOn();
-  if (wasOff && IS_MOBILE) showToast('📵 화면이 꺼져 있는 동안에는 알림이 오지 않아요. 지금 주문 상태를 다시 확인했어요.');
+  if (wasOff && IS_MOBILE) showToast('주문 상태를 다시 확인했습니다');
 });
 
 // =====================================================================
@@ -1527,7 +1527,7 @@ var MOCK = (function() {
       var byId = {}; menu().forEach(function(m) { byId[m.id] = m; });
       var so = soldOut(), sIds = [], sNames = [];
       o.items.forEach(function(it) { if (so.indexOf(it.id) >= 0 && byId[it.id]) { sIds.push(it.id); sNames.push(byId[it.id].name); } });
-      if (sIds.length) return { ok: false, error: '죄송해요. ' + eunNeun(sNames.join(', ')) + ' 지금 품절이에요. 장바구니에서 빼 주세요.', soldOutIds: sIds };
+      if (sIds.length) return { ok: false, error: sNames.join(', ') + ' 품절. 장바구니에서 삭제하세요.', soldOutIds: sIds };
       var all = rows(), t = today(), max = 0;
       all.forEach(function(r) { if (r.date === t && r.number > max) max = r.number; });
       var d = new Date(), time = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
@@ -1552,8 +1552,8 @@ var MOCK = (function() {
     cancelMyOrder: function(date, number, token) {
       var all = rows(), mine = all.filter(function(r) { return r.date === date && r.number === number && r.token === token; });
       if (!mine.length) return err('주문을 찾을 수 없어요');
-      if (mine[0].status !== '접수') return err('이미 만들기 시작해서 취소할 수 없어요. 직원에게 말해 주세요.');
-      mine.forEach(function(r) { r.status = '취소'; r.reason = '손님이 직접 취소했어요'; }); saveRows(all); return { ok: true };
+      if (mine[0].status !== '접수') return err('제조가 시작되어 취소할 수 없습니다. 카운터에 문의하세요.');
+      mine.forEach(function(r) { r.status = '취소'; r.reason = '손님 취소'; }); saveRows(all); return { ok: true };
     },
     staffLogin: function(pin) { return { ok: pin === PIN }; },
     getOrders: function(pin) {
@@ -1566,7 +1566,7 @@ var MOCK = (function() {
       if (status === '취소' && !reason) return err('취소 이유를 골라 주거나 적어 주세요');
       var all = rows(), t = today(), mine = all.filter(function(r) { return r.date === t && r.number === number; });
       if (!mine.length) return err('주문을 찾을 수 없어요');
-      if ((NEXT[mine[0].status] || []).indexOf(status) < 0) return err(status === '취소' ? '만들기 시작한 주문은 앱에서 취소할 수 없어요. 종이에 적어 주세요.' : '지금은 바꿀 수 없어요. 새로고침해 주세요.');
+      if ((NEXT[mine[0].status] || []).indexOf(status) < 0) return err(status === '취소' ? '제조 중인 주문은 앱에서 취소할 수 없습니다. 종이에 기록하세요.' : '지금은 바꿀 수 없습니다. 새로고침하세요.');
       mine.forEach(function(r) { r.status = status; if (status === '취소') r.reason = reason; }); saveRows(all); return { ok: true };
     },
     getBoard: function() {
